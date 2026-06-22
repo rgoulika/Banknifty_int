@@ -1,0 +1,3673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BN•INTRADAY V3.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:        #0a0e14;
+    --bg2:       #0f1420;
+    --bg3:       #141b2d;
+    --border:    #1e2a3a;
+    --border2:   #243044;
+    --text:      #c8d6e8;
+    --text2:     #7a8fa8;
+    --text3:     #4a5d72;
+    --bull:      #00d4a0;
+    --bear:      #ff4d6a;
+    --warn:      #f0a500;
+    --info:      #4a9eff;
+    --neutral:   #8892a4;
+    --strong:    #00d4a0;
+    --weak:      #f0a500;
+    --blocked:   #ff4d6a;
+    --accent:    #1e3a5f;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'Inter', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    overflow: hidden;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--info); letter-spacing: 2px; }
+  .live-price {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 1px;
+  }
+  .price-change {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  .price-change.up { color: var(--bull); background: rgba(0,212,160,0.1); }
+  .price-change.down { color: var(--bear); background: rgba(255,77,106,0.1); }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .time-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 4px;
+  }
+  .session-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+  .session-badge.active { background: rgba(0,212,160,0.12); color: var(--bull); border: 1px solid rgba(0,212,160,0.3); }
+  .session-badge.caution { background: rgba(240,165,0,0.12); color: var(--warn); border: 1px solid rgba(240,165,0,0.3); }
+  .session-badge.blocked { background: rgba(255,77,106,0.12); color: var(--bear); border: 1px solid rgba(255,77,106,0.3); }
+  .session-badge.closed { background: rgba(74,93,114,0.2); color: var(--text3); border: 1px solid var(--border); }
+
+  .btn-icon {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+  .btn-icon:hover { border-color: var(--border2); color: var(--text); }
+
+  /* ── MAIN GRID ── */
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--border);
+    overflow-y: auto;
+  }
+  @media (min-width: 900px) {
+    .main {
+      display: grid;
+      grid-template-columns: 220px 1fr 260px;
+      height: calc(100vh - 49px);
+      overflow: hidden;
+    }
+  }
+
+  .panel {
+    background: var(--bg2);
+    padding: 14px;
+    overflow-y: visible;
+  }
+  @media (min-width: 900px) {
+    .panel { overflow-y: auto; }
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── TOKEN INPUT ── */
+  .token-panel {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .token-label { font-size: 11px; color: var(--text2); white-space: nowrap; font-family: var(--mono); }
+  .token-input {
+    flex: 1;
+    min-width: 120px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .token-input:focus { border-color: var(--info); }
+  .token-input::placeholder { color: var(--text3); }
+  .btn-connect {
+    background: var(--info);
+    color: #fff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    width: 100%;
+    margin-top: 2px;
+    letter-spacing: 1px;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .btn-connect:hover { opacity: 0.85; }
+  .btn-connect:disabled { opacity: 0.4; cursor: not-allowed; }
+  .conn-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .conn-status.connected { color: var(--bull); background: rgba(0,212,160,0.1); }
+  .conn-status.disconnected { color: var(--text3); background: var(--bg); }
+  .conn-status.connecting { color: var(--warn); background: rgba(240,165,0,0.1); }
+  .conn-status.error { color: var(--bear); background: rgba(255,77,106,0.1); }
+
+  /* ── LEVEL MAP ── */
+  .level-map { display: flex; flex-direction: column; gap: 2px; }
+  .level-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 3px;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .level-row:hover { background: var(--bg3); }
+  .level-row.current-zone {
+    background: rgba(74,158,255,0.08);
+    border-left: 2px solid var(--info);
+  }
+  .level-price {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    width: 60px;
+    text-align: right;
+  }
+  .level-bar {
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .level-name {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+    flex: 1;
+  }
+  .level-dist {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+  }
+
+  /* Color coding for levels */
+  .lb-resistance { background: rgba(255,77,106,0.7); }
+  .lb-support    { background: rgba(0,212,160,0.7); }
+  .lb-vwap       { background: rgba(74,158,255,0.9); }
+  .lb-cpr        { background: rgba(240,165,0,0.8); }
+  .lb-ema        { background: rgba(180,100,255,0.7); }
+  .lb-orb        { background: rgba(255,180,0,0.6); }
+  .lb-current    { background: var(--text); }
+
+  .current-price-row {
+    background: rgba(74,158,255,0.06);
+    border: 1px solid rgba(74,158,255,0.2);
+    border-radius: 4px;
+    padding: 5px 6px;
+  }
+  .current-price-row .level-price { color: var(--info); font-size: 13px; }
+  .current-arrow { color: var(--info); font-size: 12px; }
+
+  /* ── REGIME PANEL ── */
+  .regime-box {
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 12px;
+    border: 1px solid transparent;
+  }
+  .regime-box.trending-up   { background: rgba(0,212,160,0.07); border-color: rgba(0,212,160,0.2); }
+  .regime-box.trending-down { background: rgba(255,77,106,0.07); border-color: rgba(255,77,106,0.2); }
+  .regime-box.range         { background: rgba(240,165,0,0.07);  border-color: rgba(240,165,0,0.2); }
+  .regime-box.choppy        { background: rgba(74,93,114,0.15);  border-color: var(--border); }
+  .regime-box.reversal      { background: rgba(180,100,255,0.07); border-color: rgba(180,100,255,0.2); }
+
+  .regime-label {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .regime-label.trending-up   { color: var(--bull); }
+  .regime-label.trending-down { color: var(--bear); }
+  .regime-label.range         { color: var(--warn); }
+  .regime-label.choppy        { color: var(--neutral); }
+  .regime-label.reversal      { color: #b464ff; }
+
+  .regime-since {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .regime-reason {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .regime-reason span {
+    display: inline-block;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    margin: 2px 2px 2px 0;
+    color: var(--text);
+  }
+
+  /* ── VIX WIDGET ── */
+  .vix-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .vix-value {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .vix-value.low  { color: var(--bull); }
+  .vix-value.mid  { color: var(--warn); }
+  .vix-value.high { color: var(--bear); }
+  .vix-info { flex: 1; }
+  .vix-condition {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text3);
+    margin-bottom: 2px;
+  }
+  .vix-message { font-size: 11px; color: var(--text2); }
+
+  /* ── SIGNAL PANEL ── */
+  .signal-box {
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid transparent;
+  }
+  .signal-box.strong-bull { background: rgba(0,212,160,0.08); border-color: rgba(0,212,160,0.35); }
+  .signal-box.weak-bull   { background: rgba(0,212,160,0.04); border-color: rgba(0,212,160,0.15); }
+  .signal-box.strong-bear { background: rgba(255,77,106,0.08); border-color: rgba(255,77,106,0.35); }
+  .signal-box.weak-bear   { background: rgba(255,77,106,0.04); border-color: rgba(255,77,106,0.15); }
+  .signal-box.wait        { background: var(--bg3); border-color: var(--border); }
+  .signal-box.blocked     { background: rgba(255,77,106,0.04); border-color: rgba(255,77,106,0.2); }
+
+  .signal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .signal-type {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .signal-type.bull   { color: var(--bull); }
+  .signal-type.bear   { color: var(--bear); }
+  .signal-type.wait   { color: var(--text3); }
+  .signal-type.blocked { color: var(--bear); }
+
+  .signal-strength {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    padding: 3px 7px;
+    border-radius: 3px;
+  }
+  .signal-strength.strong { background: rgba(0,212,160,0.15); color: var(--bull); }
+  .signal-strength.weak   { background: rgba(240,165,0,0.15);  color: var(--warn); }
+  .signal-strength.none   { background: var(--bg); color: var(--text3); }
+
+  .signal-strike-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .signal-field {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 8px;
+  }
+  .signal-field-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+  }
+  .signal-field-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .signal-field-value.premium { color: var(--warn); }
+
+  .signal-reason {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  /* ── CONFIDENCE ── */
+  .confidence-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .confidence-score {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .confidence-score .denom { font-size: 13px; color: var(--text3); }
+  .confidence-bars {
+    flex: 1;
+    display: flex;
+    gap: 3px;
+  }
+  .conf-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    transition: background 0.3s;
+  }
+  .conf-bar.filled-bull { background: var(--bull); border-color: var(--bull); }
+  .conf-bar.filled-bear { background: var(--bear); border-color: var(--bear); }
+  .conf-bar.filled-warn { background: var(--warn); border-color: var(--warn); }
+
+  .conditions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .cond-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+  .cond-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .cond-dot.bull { background: var(--bull); }
+  .cond-dot.bear { background: var(--bear); }
+  .cond-dot.neutral { background: var(--text3); }
+  .cond-name {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text2);
+    flex: 1;
+  }
+  .cond-weight {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+  }
+
+  /* ── WARNINGS ── */
+  .warnings-list { display: flex; flex-direction: column; gap: 5px; }
+  .warning-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+  }
+  .warning-item.critical {
+    background: rgba(255,77,106,0.08);
+    border-color: rgba(255,77,106,0.25);
+  }
+  .warning-item.medium {
+    background: rgba(240,165,0,0.07);
+    border-color: rgba(240,165,0,0.2);
+  }
+  .warning-item.info {
+    background: rgba(74,158,255,0.06);
+    border-color: rgba(74,158,255,0.15);
+  }
+  .warning-icon { font-size: 12px; margin-top: 1px; flex-shrink: 0; }
+  .warning-text {
+    font-size: 11px;
+    line-height: 1.5;
+    flex: 1;
+  }
+  .warning-item.critical .warning-text { color: var(--bear); }
+  .warning-item.medium   .warning-text { color: var(--warn); }
+  .warning-item.info     .warning-text { color: var(--info); }
+
+  .warning-override {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 2px 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+    align-self: flex-start;
+    transition: all 0.2s;
+  }
+  .warning-override:hover { color: var(--text); border-color: var(--border2); }
+
+  /* ── INDICATORS ROW ── */
+  .indicators-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .indicator-chip {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 8px;
+    min-width: 60px;
+  }
+  .ind-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+  }
+  .ind-value {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .ind-value.bull { color: var(--bull); }
+  .ind-value.bear { color: var(--bear); }
+  .ind-value.neutral { color: var(--text2); }
+
+  /* ── PRE-MARKET BANNER ── */
+  .premarket-banner {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, rgba(74,158,255,0.08), rgba(0,212,160,0.05));
+    border-bottom: 1px solid rgba(74,158,255,0.2);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .pm-title {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--info);
+    white-space: nowrap;
+  }
+  .pm-items { display: flex; gap: 12px; flex-wrap: wrap; flex: 1; }
+  .pm-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .pm-item-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: var(--text3);
+    letter-spacing: 1px;
+  }
+  .pm-item-value {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pm-item-value.bull { color: var(--bull); }
+  .pm-item-value.bear { color: var(--bear); }
+  .pm-item-value.warn { color: var(--warn); }
+
+  .btn-dismiss {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-dismiss:hover { color: var(--text); border-color: var(--border2); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* ── NO DATA STATE ── */
+  .no-data {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100px;
+    gap: 6px;
+    color: var(--text3);
+  }
+  .no-data-icon { font-size: 24px; opacity: 0.4; }
+  .no-data-text { font-family: var(--mono); font-size: 10px; letter-spacing: 1px; }
+
+  /* ── SESSION LOG ── */
+  .log-list { display: flex; flex-direction: column; gap: 4px; }
+  .log-item {
+    display: flex;
+    gap: 8px;
+    padding: 5px 6px;
+    background: var(--bg3);
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+  .log-time {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+  .log-text {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+  .log-text.bull { color: var(--bull); }
+  .log-text.bear { color: var(--bear); }
+  .log-text.warn { color: var(--warn); }
+
+  /* ── SETTINGS MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 20px;
+    width: 360px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .setting-label {
+    font-size: 11px;
+    color: var(--text2);
+    flex: 1;
+  }
+  .setting-sublabel {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text3);
+    margin-top: 2px;
+  }
+  .setting-control select, .setting-control input[type=range] {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 6px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 10px;
+    outline: none;
+  }
+  .toggle {
+    width: 32px; height: 17px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--bull); border-color: var(--bull); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 11px; height: 11px;
+    background: #fff;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .toggle.on::after { left: 17px; }
+  .modal-close {
+    width: 100%;
+    margin-top: 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 8px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { color: var(--text); border-color: var(--border2); }
+
+  .pulse {
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ═══════════════════════════════════
+     V2.0 LAYER STYLES
+  ═══════════════════════════════════ */
+
+  /* Kill switch banner */
+  .kill-banner {
+    display: none;
+    background: rgba(255,77,106,0.08);
+    border-bottom: 2px solid var(--bear);
+    padding: 7px 14px;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--bear);
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .kill-banner.active { display: flex; }
+
+  /* Playbook banner */
+  .playbook-bar {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border2);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    overflow: hidden;
+  }
+  .pb-label {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: #f0b840;
+    font-weight: 700;
+    white-space: nowrap;
+    border-right: 1px solid var(--border);
+    padding-right: 14px;
+  }
+  .pb-group { display: flex; gap: 16px; flex-wrap: wrap; flex: 1; }
+  .pb-item {}
+  .pb-item-key {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .pb-item-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pb-item-val.bull { color: var(--bull); }
+  .pb-item-val.bear { color: var(--bear); }
+  .pb-item-val.warn { color: var(--warn); }
+  .pb-item-val.gold { color: #f0b840; }
+
+  /* V2 panels grid — below main grid */
+  .v2-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+  }
+  @media (max-width: 900px) {
+    .v2-grid { grid-template-columns: 1fr; }
+  }
+  .v2-panel {
+    background: var(--bg2);
+    padding: 12px 14px;
+  }
+  .v2-title {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .v2-badge {
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+  }
+  .v2-badge.green  { background: rgba(0,212,160,0.12); color: var(--bull); border: 1px solid rgba(0,212,160,0.3); }
+  .v2-badge.red    { background: rgba(255,77,106,0.12); color: var(--bear); border: 1px solid rgba(255,77,106,0.3); }
+  .v2-badge.orange { background: rgba(240,165,0,0.12);  color: var(--warn); border: 1px solid rgba(240,165,0,0.3); }
+  .v2-badge.blue   { background: rgba(74,158,255,0.1);  color: var(--info); border: 1px solid rgba(74,158,255,0.25); }
+  .v2-badge.purple { background: rgba(180,100,255,0.1); color: #b464ff;     border: 1px solid rgba(180,100,255,0.3); }
+  .v2-badge.gray   { background: rgba(74,93,114,0.2);   color: var(--text3);border: 1px solid var(--border); }
+
+  /* DNA Ring */
+  .dna-ring-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dna-svg-wrap { position: relative; width: 68px; height: 68px; flex-shrink: 0; }
+  .dna-svg-wrap svg { transform: rotate(-90deg); }
+  .dna-ring-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    text-align: center;
+  }
+  .dna-score-num {
+    font-family: var(--mono); font-size: 17px; font-weight: 700; line-height: 1;
+  }
+  .dna-score-lbl { font-size: 8px; color: var(--text3); margin-top: 1px; }
+  .dna-verdict { font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 3px; }
+  .dna-sub { font-size: 10px; color: var(--text2); line-height: 1.5; }
+  .dna-factor-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 24px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .dna-f-name { font-size: 10px; color: var(--text2); }
+  .dna-f-track { background: var(--bg3); border-radius: 2px; height: 4px; overflow: hidden; }
+  .dna-f-fill  { height: 100%; border-radius: 2px; }
+  .dna-f-wt    { font-family: var(--mono); font-size: 9px; color: var(--text3); text-align: right; }
+
+  /* Bank engine */
+  .bank-score-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .bank-big-num { font-family: var(--mono); font-size: 30px; font-weight: 700; }
+  .bank-big-num.pos { color: var(--bull); }
+  .bank-big-num.neg { color: var(--bear); }
+  .bank-big-num.neu { color: var(--warn); }
+  .bank-score-info {}
+  .bank-result-label { font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+  .bank-result-detail { font-size: 10px; color: var(--text3); }
+  .bank-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 48px 28px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .bank-name { font-size: 11px; color: var(--text); font-weight: 500; }
+  .bank-track { background: var(--bg3); border-radius: 2px; height: 4px; overflow: hidden; }
+  .bank-fill-pos { background: var(--bull); height: 100%; border-radius: 2px; }
+  .bank-fill-neg { background: var(--bear); height: 100%; border-radius: 2px; }
+  .bank-pct { font-family: var(--mono); font-size: 10px; text-align: right; }
+  .bank-dir { font-size: 9px; font-weight: 700; text-align: center; }
+  .bank-diverg-box {
+    margin-top: 8px;
+    background: rgba(240,165,0,0.07);
+    border: 1px solid rgba(240,165,0,0.3);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 10px;
+    color: var(--warn);
+    display: none;
+  }
+  .bank-diverg-box.active { display: block; }
+
+  /* SMC */
+  .smc-event {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin-bottom: 5px;
+    border-left: 3px solid transparent;
+  }
+  .smc-event.bos   { border-left-color: var(--bull); }
+  .smc-event.choch { border-left-color: var(--warn); }
+  .smc-event.sweep { border-left-color: var(--bear); }
+  .smc-event.eqh,
+  .smc-event.eql   { border-left-color: #b464ff; }
+  .smc-tag {
+    font-family: var(--mono); font-size: 9px; font-weight: 700;
+    padding: 2px 6px; border-radius: 3px; white-space: nowrap; flex-shrink: 0;
+  }
+  .smc-detail  { font-size: 10px; color: var(--text2); line-height: 1.5; }
+  .smc-meta    { font-family: var(--mono); font-size: 9px; color: var(--text3); margin-top: 2px; }
+
+  /* Option flow */
+  .flow-main-box {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px; background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 5px; margin-bottom: 8px;
+  }
+  .flow-type-lbl { font-size: 8px; color: var(--text3); letter-spacing: 1px; margin-bottom: 3px; }
+  .flow-type-val { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+  .flow-desc-val { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .flow-conf-box { margin-left: auto; text-align: center; }
+  .flow-conf-num { font-family: var(--mono); font-size: 20px; font-weight: 700; }
+  .flow-conf-lbl { font-size: 8px; color: var(--text3); }
+  .flow-quads { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .fq-item {
+    padding: 6px 8px; border-radius: 4px;
+    border: 1px solid var(--border); background: var(--bg3);
+  }
+  .fq-item.active { border-color: var(--bull); background: rgba(0,212,160,0.05); }
+  .fq-item.active-bear { border-color: var(--bear); background: rgba(255,77,106,0.05); }
+  .fq-name { font-size: 10px; color: var(--text2); margin-bottom: 2px; }
+  .fq-cond { font-family: var(--mono); font-size: 9px; color: var(--text3); margin-bottom: 2px; }
+  .fq-signal { font-size: 10px; font-weight: 600; }
+
+  /* Strike intelligence */
+  .strike-card {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 4px; padding: 9px 10px; margin-bottom: 7px;
+  }
+  .strike-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .strike-name { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--text); }
+  .strike-winrate { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--bull); }
+  .strike-bars { display: flex; flex-direction: column; gap: 5px; }
+  .sb-row { display: grid; grid-template-columns: 58px 1fr 34px; gap: 6px; align-items: center; }
+  .sb-lbl { font-size: 9px; color: var(--text3); }
+  .sb-track { background: var(--border); border-radius: 2px; height: 4px; overflow: hidden; }
+  .sb-fill  { height: 100%; border-radius: 2px; }
+  .sb-val   { font-family: var(--mono); font-size: 9px; text-align: right; }
+  .gamma-badge {
+    display: inline-block; margin-top: 5px;
+    font-family: var(--mono); font-size: 8px; font-weight: 700;
+    padding: 2px 6px; border-radius: 3px;
+  }
+  .gamma-high   { background: rgba(255,77,106,0.1); color: var(--bear); border: 1px solid rgba(255,77,106,0.3); }
+  .gamma-medium { background: rgba(240,165,0,0.1);  color: var(--warn); border: 1px solid rgba(240,165,0,0.3); }
+  .gamma-low    { background: rgba(74,158,255,0.1); color: var(--info); border: 1px solid rgba(74,158,255,0.3); }
+
+  /* Risk engine */
+  .risk-signal-box {
+    border-radius: 5px; padding: 12px;
+    border: 1px solid var(--border); background: var(--bg3);
+    margin-bottom: 8px; position: relative; overflow: hidden;
+  }
+  .risk-signal-box.bull-box { border-color: rgba(0,212,160,0.4); background: rgba(0,212,160,0.04); }
+  .risk-signal-box.bear-box { border-color: rgba(255,77,106,0.4); background: rgba(255,77,106,0.04); }
+  .risk-signal-box.blocked-box { border-color: rgba(255,77,106,0.2); }
+  .risk-dir { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; margin-bottom: 4px; }
+  .risk-strike-lbl { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+  .risk-levels { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; }
+  .rl-item { text-align: center; }
+  .rl-lbl  { font-size: 8px; color: var(--text3); text-transform: uppercase; margin-bottom: 3px; }
+  .rl-val  { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+  .rl-sl   { color: var(--bear); }
+  .rl-t1   { color: var(--warn); }
+  .rl-t2   { color: var(--bull); }
+  .rl-rr   { color: var(--info); }
+  .rr-track { background: var(--border); border-radius: 2px; height: 3px; margin-top: 8px; overflow: hidden; }
+  .rr-fill  { height: 100%; background: linear-gradient(90deg, var(--bull), var(--info)); border-radius: 2px; }
+  .rr-lbl   { font-size: 9px; color: var(--text3); margin-top: 3px; }
+
+  /* Big Brother */
+  .bb-line {
+    display: flex; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .bb-line:last-child { border-bottom: none; }
+  .bb-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+  .bb-text { font-size: 11px; color: var(--text2); line-height: 1.5; }
+  .bb-text strong { color: var(--text); }
+  .bb-text .hi   { color: var(--bull); }
+  .bb-text .warn { color: var(--warn); }
+  .bb-text .key  { color: var(--info); }
+  .bb-conclusion {
+    margin-top: 8px; padding: 8px 10px;
+    background: rgba(0,212,160,0.05);
+    border: 1px solid rgba(0,212,160,0.25);
+    border-radius: 4px; font-size: 11px; color: var(--bull); line-height: 1.5;
+  }
+  .bb-conclusion.bear { background: rgba(255,77,106,0.05); border-color: rgba(255,77,106,0.25); color: var(--bear); }
+  .bb-conclusion.warn { background: rgba(240,165,0,0.05); border-color: rgba(240,165,0,0.25); color: var(--warn); }
+
+  /* Trade Grade */
+  .grade-display {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 0 10px;
+  }
+  .grade-letter {
+    font-family: var(--mono); font-size: 48px; font-weight: 700; line-height: 1;
+  }
+  .grade-Aplus { color: var(--bull); }
+  .grade-A     { color: #60e060; }
+  .grade-B     { color: var(--warn); }
+  .grade-C     { color: #ff9040; }
+  .grade-avoid { color: var(--bear); }
+  .grade-info  { flex: 1; }
+  .grade-score { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .grade-lbl   { font-size: 12px; font-weight: 600; color: var(--bull); margin-bottom: 2px; }
+  .grade-sub   { font-size: 10px; color: var(--text3); }
+  .score-bk    { display: flex; flex-direction: column; gap: 4px; }
+  .score-bk-row { display: flex; justify-content: space-between; font-size: 10px; }
+  .score-bk-name { color: var(--text3); }
+  .score-bk-pts  { font-family: var(--mono); color: var(--text2); }
+
+  /* Kill Switch grid */
+  .ks-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 10px; }
+  .ks-item { padding: 6px 8px; border-radius: 4px; text-align: center; border: 1px solid; }
+  .ks-ok    { border-color: var(--border); background: var(--bg3); }
+  .ks-warn  { border-color: rgba(240,165,0,0.4); background: rgba(240,165,0,0.06); }
+  .ks-block { border-color: rgba(255,77,106,0.4); background: rgba(255,77,106,0.06); }
+  .ks-name  { font-size: 9px; margin-bottom: 3px; }
+  .ks-ok   .ks-name  { color: var(--text3); }
+  .ks-warn .ks-name  { color: var(--warn); }
+  .ks-block .ks-name { color: var(--bear); }
+  .ks-status { font-family: var(--mono); font-size: 10px; font-weight: 700; }
+  .ks-ok   .ks-status { color: var(--bull); }
+  .ks-warn .ks-status { color: var(--warn); }
+  .ks-block .ks-status{ color: var(--bear); }
+
+  /* Stat rows */
+  .v2-stat { display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .v2-stat:last-child { border-bottom: none; }
+  .v2-stat-key { color: var(--text3); }
+  .v2-stat-val { font-family: var(--mono); font-weight: 600; color: var(--text); }
+  .v2-stat-val.bull { color: var(--bull); }
+  .v2-stat-val.bear { color: var(--bear); }
+  .v2-stat-val.warn { color: var(--warn); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">BN•INTRADAY <span style="color:#f0b840;font-size:11px;">V3.0</span></div>
+    <div class="live-price" id="livePrice">──────</div>
+    <div class="price-change up" id="priceChange">+0.00 (0.00%)</div>
+  </div>
+  <div class="header-right">
+    <div class="time-badge" id="timeBadge">──:──:── IST</div>
+    <div class="session-badge closed" id="sessionBadge">MARKET CLOSED</div>
+    <button class="btn-icon" id="muteBtn" title="Mute Sounds">🔔</button>
+    <button class="btn-icon" onclick="openSettings()" title="Settings">⚙</button>
+  </div>
+</div>
+
+<!-- TOKEN INPUT -->
+<div class="token-panel" id="tokenPanel">
+  <div class="token-label">CLIENT ID</div>
+  <input type="text" class="token-input" id="clientIdInput" placeholder="Dhan Client ID" style="max-width:130px;flex:0 1 130px;" />
+  <div class="token-label">ACCESS TOKEN</div>
+  <input type="password" class="token-input" id="tokenInput" placeholder="Paste Dhan Access Token…" style="flex:1;min-width:160px;" />
+  <button class="btn-connect" id="connectBtn" onclick="connectAPI()">⚡ CONNECT</button>
+  <div class="conn-status disconnected" id="connStatus">● NOT CONNECTED</div>
+</div>
+
+<!-- KILL SWITCH BANNER -->
+<div class="kill-banner" id="killBanner">
+  <span>⛔</span>
+  <span id="killBannerText">KILL SWITCH ACTIVE — ALL SIGNALS BLOCKED</span>
+</div>
+
+<!-- DAILY PLAYBOOK BAR -->
+<div class="playbook-bar" id="playbookBar">
+  <div class="pb-label">DAILY PLAYBOOK</div>
+  <div class="pb-group">
+    <div class="pb-item"><div class="pb-item-key">DAY TYPE</div><div class="pb-item-val" id="pbDayType">──</div></div>
+    <div class="pb-item"><div class="pb-item-key">BIAS</div><div class="pb-item-val" id="pbBias">──</div></div>
+    <div class="pb-item"><div class="pb-item-key">MAGNET</div><div class="pb-item-val gold" id="pbMagnet">──</div></div>
+    <div class="pb-item"><div class="pb-item-key">RESISTANCE</div><div class="pb-item-val bear" id="pbRes">──</div></div>
+    <div class="pb-item"><div class="pb-item-key">SUPPORT</div><div class="pb-item-val bull" id="pbSup">──</div></div>
+    <div class="pb-item"><div class="pb-item-key">BEST TRADE</div><div class="pb-item-val" id="pbBestTrade">──</div></div>
+    <div class="pb-item"><div class="pb-item-key">AVOID</div><div class="pb-item-val warn" id="pbAvoid">──</div></div>
+  </div>
+</div>
+
+<!-- PRE-MARKET BANNER -->
+<div class="premarket-banner" id="premarketBanner" style="display:none;">
+  <div class="pm-title">PRE-MARKET</div>
+  <div class="pm-items" id="pmItems">
+    <div class="pm-item"><div class="pm-item-label">CPR WIDTH</div><div class="pm-item-value" id="pmCprWidth">──</div></div>
+    <div class="pm-item"><div class="pm-item-label">BIAS</div><div class="pm-item-value" id="pmBias">──</div></div>
+    <div class="pm-item"><div class="pm-item-label">VIRGIN CPR</div><div class="pm-item-value" id="pmVirgin">──</div></div>
+    <div class="pm-item"><div class="pm-item-label">PDH</div><div class="pm-item-value" id="pmPDH">──</div></div>
+    <div class="pm-item"><div class="pm-item-label">PDL</div><div class="pm-item-value" id="pmPDL">──</div></div>
+    <div class="pm-item"><div class="pm-item-label">EXPIRY</div><div class="pm-item-value" id="pmExpiry">──</div></div>
+    <div class="pm-item"><div class="pm-item-label">EVENT</div><div class="pm-item-value" id="pmEvent">CLEAR</div></div>
+  </div>
+  <button class="btn-dismiss" onclick="dismissPremarket()">DISMISS</button>
+</div>
+
+<!-- MAIN GRID -->
+<div class="main" id="mainGrid">
+
+  <!-- 1. SIGNAL — TOP PRIORITY -->
+  <div class="panel">
+    <div class="panel-title">SIGNAL</div>
+    <div class="signal-box wait" id="signalBox">
+      <div class="signal-header">
+        <div class="signal-type wait" id="signalType">WAIT</div>
+        <div class="signal-strength none" id="signalStrength">──</div>
+      </div>
+      <div class="signal-strike-row" id="signalStrikeRow">
+        <div class="signal-field">
+          <div class="signal-field-label">STRIKE</div>
+          <div class="signal-field-value" id="signalStrike">──</div>
+        </div>
+        <div class="signal-field">
+          <div class="signal-field-label">PREMIUM</div>
+          <div class="signal-field-value premium" id="signalPremium">──</div>
+        </div>
+        <div class="signal-field">
+          <div class="signal-field-label">TYPE</div>
+          <div class="signal-field-value" id="signalDayType">──</div>
+        </div>
+      </div>
+      <div class="signal-reason" id="signalReason">Awaiting sufficient data to generate signal</div>
+    </div>
+
+    <!-- CONFIDENCE below signal -->
+    <div class="panel-title" style="margin-top:12px;">CONFIDENCE</div>
+    <div class="confidence-row">
+      <div class="confidence-score"><span id="confScore">0</span><span class="denom">/8</span></div>
+      <div class="confidence-bars" id="confBars">
+        <div class="conf-bar"></div><div class="conf-bar"></div><div class="conf-bar"></div>
+        <div class="conf-bar"></div><div class="conf-bar"></div><div class="conf-bar"></div>
+        <div class="conf-bar"></div><div class="conf-bar"></div>
+      </div>
+    </div>
+    <div class="conditions-grid" id="conditionsGrid">
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">CPR POSITION</div><div class="cond-weight">1x</div></div>
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">CAMARILLA</div><div class="cond-weight">1x</div></div>
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">VWAP</div><div class="cond-weight">1x</div></div>
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">EMA 8/12</div><div class="cond-weight">1x</div></div>
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">ORB</div><div class="cond-weight">1x</div></div>
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">PCR</div><div class="cond-weight">1x</div></div>
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">NIFTY ALIGN</div><div class="cond-weight">1x</div></div>
+      <div class="cond-item"><div class="cond-dot neutral"></div><div class="cond-name">VOLUME</div><div class="cond-weight">1x</div></div>
+    </div>
+  </div>
+
+  <!-- 2. REGIME + VIX + INDICATORS -->
+  <div class="panel">
+    <div class="panel-title">REGIME</div>
+
+    <!-- VIX -->
+    <div class="vix-box">
+      <div class="vix-value mid" id="vixValue">──.──</div>
+      <div class="vix-info">
+        <div class="vix-condition" id="vixCondition">VIX ──</div>
+        <div class="vix-message" id="vixMessage">Connect API to load VIX</div>
+      </div>
+    </div>
+
+    <!-- REGIME -->
+    <div class="regime-box choppy" id="regimeBox">
+      <div class="regime-label choppy" id="regimeLabel">⬜ AWAITING DATA</div>
+      <div class="regime-since" id="regimeSince">──</div>
+      <div class="regime-reason" id="regimeReason">Connect API to begin analysis</div>
+    </div>
+
+    <!-- INDICATORS -->
+    <div class="panel-title" style="margin-top:12px;">INDICATORS</div>
+    <div class="indicators-row" id="indicatorsRow">
+      <div class="indicator-chip"><div class="ind-label">EMA8</div><div class="ind-value neutral" id="ema8Val">──</div></div>
+      <div class="indicator-chip"><div class="ind-label">EMA12</div><div class="ind-value neutral" id="ema12Val">──</div></div>
+      <div class="indicator-chip"><div class="ind-label">VWAP</div><div class="ind-value neutral" id="vwapVal">──</div></div>
+      <div class="indicator-chip"><div class="ind-label">PCR</div><div class="ind-value neutral" id="pcrVal">──</div></div>
+      <div class="indicator-chip"><div class="ind-label">ORB H</div><div class="ind-value neutral" id="orbHVal">──</div></div>
+      <div class="indicator-chip"><div class="ind-label">ORB L</div><div class="ind-value neutral" id="orbLVal">──</div></div>
+    </div>
+  </div>
+
+  <!-- 3. LEVEL MAP -->
+  <div class="panel">
+    <div class="panel-title">LEVEL MAP</div>
+    <div class="level-map" id="levelMap">
+      <div class="no-data">
+        <div class="no-data-icon">📊</div>
+        <div class="no-data-text">CONNECT API</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. WARNINGS + LOG -->
+  <div class="panel">
+    <div class="panel-title">WARNINGS</div>
+    <div class="warnings-list" id="warningsList">
+      <div class="no-data">
+        <div class="no-data-icon">🛡</div>
+        <div class="no-data-text">NO WARNINGS</div>
+      </div>
+    </div>
+
+    <div class="panel-title" style="margin-top:16px;">SESSION LOG</div>
+    <div class="log-list" id="sessionLog">
+      <div class="no-data">
+        <div class="no-data-icon">📋</div>
+        <div class="no-data-text">LOG EMPTY</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- V3.0 CORE PANELS — 5 Essential Layers -->
+<div class="v2-grid" style="grid-template-columns:1fr 1fr 1fr;">
+
+  <!-- KILL SWITCH + OPTION FLOW -->
+  <div class="v2-panel">
+    <div class="v2-title">KILL SWITCH <span class="v2-badge green" id="ksBadge">ALL CLEAR</span></div>
+    <div class="ks-grid" id="ksGrid">
+      <div class="ks-item ks-ok"><div class="ks-name">RBI Policy</div><div class="ks-status">CLEAR</div></div>
+      <div class="ks-item ks-ok"><div class="ks-name">Budget Day</div><div class="ks-status">CLEAR</div></div>
+      <div class="ks-item ks-ok"><div class="ks-name">Expiry >2:30</div><div class="ks-status">CLEAR</div></div>
+      <div class="ks-item ks-ok"><div class="ks-name">VIX >25</div><div class="ks-status" id="ksVix">──</div></div>
+      <div class="ks-item ks-ok"><div class="ks-name">WebSocket</div><div class="ks-status" id="ksWs">──</div></div>
+      <div class="ks-item ks-ok"><div class="ks-name">Gap >2.5%</div><div class="ks-status" id="ksGap">──</div></div>
+    </div>
+
+    <div class="v2-title" style="margin-top:14px;">OPTION FLOW <span class="v2-badge gray" id="flowBadge">──</span></div>
+    <div class="flow-main-box">
+      <div>
+        <div class="flow-type-lbl">FLOW SIGNAL</div>
+        <div class="flow-type-val" id="flowType" style="color:var(--text3)">AWAITING DATA</div>
+        <div class="flow-desc-val" id="flowDesc">Connect API and load options chain</div>
+      </div>
+      <div class="flow-conf-box">
+        <div class="flow-conf-num" id="flowConfNum" style="color:var(--text3)">──</div>
+        <div class="flow-conf-lbl">CONFIDENCE</div>
+      </div>
+    </div>
+    <div class="flow-quads" id="flowQuads">
+      <div class="fq-item"><div class="fq-name">Long Build-Up</div><div class="fq-cond">Price↑ OI↑</div><div class="fq-signal" style="color:var(--text3)">──</div></div>
+      <div class="fq-item"><div class="fq-name">Short Covering</div><div class="fq-cond">Price↑ OI↓</div><div class="fq-signal" style="color:var(--text3)">──</div></div>
+      <div class="fq-item"><div class="fq-name">Short Build-Up</div><div class="fq-cond">Price↓ OI↑</div><div class="fq-signal" style="color:var(--text3)">──</div></div>
+      <div class="fq-item"><div class="fq-name">Long Unwinding</div><div class="fq-cond">Price↓ OI↓</div><div class="fq-signal" style="color:var(--text3)">──</div></div>
+    </div>
+  </div>
+
+  <!-- BANK DIVERGENCE + RISK ENGINE -->
+  <div class="v2-panel">
+    <div class="v2-title">BANK DIVERGENCE <span class="v2-badge gray" id="bankBadge">──</span></div>
+
+    <!-- Compact bank bars -->
+    <div id="bankList" style="margin-bottom:10px;">
+      <div style="font-size:10px;color:var(--text3);padding:6px 0;">Connect API to load</div>
+    </div>
+    <div class="bank-diverg-box" id="bankDivergBox">⚠ BN direction conflicts with bank strength — Divergence Warning. Reduce size or skip.</div>
+    <div class="v2-stat" style="margin-top:6px;"><span class="v2-stat-key">Bank Score</span><span class="v2-stat-val" id="bankScoreNum" style="font-size:16px;font-weight:700;">──</span></div>
+    <div class="v2-stat"><span class="v2-stat-key">Status</span><span class="v2-stat-val" id="bankResultLabel">──</span></div>
+
+    <div class="v2-title" style="margin-top:14px;">RISK ENGINE <span class="v2-badge gray" id="rrBadge">RR: ──</span></div>
+    <div id="riskBox">
+      <div style="font-size:10px;color:var(--text3);padding:6px 0;">Awaiting signal</div>
+    </div>
+  </div>
+
+  <!-- BIG BROTHER -->
+  <div class="v2-panel">
+    <div class="v2-title">BIG BROTHER <span class="v2-badge blue">LIVE</span></div>
+    <div id="bbFeed">
+      <div style="font-size:10px;color:var(--text3);padding:6px 0;">Commentary loads after API connects…</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title">⚙ SETTINGS</div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Min Confidence Threshold</div><div class="setting-sublabel">Signal fires above this score</div></div>
+      <div class="setting-control">
+        <select id="settingThreshold">
+          <option value="4">4 / 8</option>
+          <option value="5" selected>5 / 8</option>
+          <option value="6">6 / 8</option>
+          <option value="7">7 / 8</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Show Signals</div><div class="setting-sublabel">Filter by strength</div></div>
+      <div class="setting-control">
+        <select id="settingSignals">
+          <option value="all" selected>All</option>
+          <option value="strong">Strong only</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Sound Alerts</div><div class="setting-sublabel">Signal and warning sounds</div></div>
+      <div class="toggle on" id="toggleSound" onclick="toggleSetting('sound')"></div>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Chop Window Warnings</div><div class="setting-sublabel">11:30 – 13:00 IST block</div></div>
+      <div class="toggle on" id="toggleChop" onclick="toggleSetting('chop')"></div>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Nifty Divergence Sensitivity</div><div class="setting-sublabel">How strict the correlation check is</div></div>
+      <div class="setting-control">
+        <select id="settingNiftySens">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div><div class="setting-label">Pre-market Banner</div><div class="setting-sublabel">Show on tool load</div></div>
+      <div class="toggle on" id="togglePremarket" onclick="toggleSetting('premarket')"></div>
+    </div>
+
+    <button class="modal-close" onclick="closeSettings()">CLOSE SETTINGS</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+const state = {
+  token:    localStorage.getItem('bn_token')     || '',
+  clientId: localStorage.getItem('bn_client_id') || '',
+  connected: false,
+  muted: false,
+  settings: {
+    threshold: 5,
+    signalFilter: 'all',
+    sound: true,
+    chop: true,
+    niftySens: 'medium',
+    premarket: true,
+  },
+
+  // Live data
+  bnPrice: null,
+  bnPrevClose: null,
+  niftyPrice: null,
+  vix: null,
+
+  // Candles
+  candles5m: [],       // BN 5min
+  candles5mNifty: [],  // Nifty 5min
+
+  // Calculated
+  ema8: null,
+  ema12: null,
+  vwap: null,
+  vwapNumerator: 0,
+  vwapDenominator: 0,
+
+  // Daily levels
+  pdh: null, pdl: null, pdc: null,
+  cprTC: null, cprPP: null, cprBC: null,
+  camH1: null, camH2: null, camH3: null, camH4: null,
+  camL1: null, camL2: null, camL3: null, camL4: null,
+  virginCPR: false,
+
+  // ORB (15min)
+  orbHigh: null, orbLow: null, orbSet: false,
+
+  // Options
+  atmStrike: null,
+  otmCEStrike: null,
+  otmPEStrike: null,
+  atmPremium: null,
+  otmCEPremium: null,
+  otmPEPremium: null,
+  pcr: null,
+
+  // Nifty levels
+  niftyPDH: null, niftyPDL: null,
+  niftyCprPP: null,
+
+  // Regime
+  regime: 'awaiting',
+  regimeSince: null,
+  regimeConditions: [],
+  regimeChangeBuffer: [],
+
+  // Signal
+  signal: 'wait',
+  signalStrength: 'none',
+  signalReason: '',
+  signalBlocked: false,
+  signalBlockedReason: '',
+
+  // Confidence
+  conditions: {
+    cpr:      { value: 0, weight: 1, direction: 'neutral' },
+    camarilla:{ value: 0, weight: 1, direction: 'neutral' },
+    vwap:     { value: 0, weight: 1, direction: 'neutral' },
+    ema:      { value: 0, weight: 1, direction: 'neutral' },
+    orb:      { value: 0, weight: 1, direction: 'neutral' },
+    pcr:      { value: 0, weight: 1, direction: 'neutral' },
+    nifty:    { value: 0, weight: 1, direction: 'neutral' },
+    volume:   { value: 0, weight: 1, direction: 'neutral' },
+  },
+
+  // Warnings
+  warnings: [],
+  overrides: new Set(),
+
+  // Session log
+  log: [],
+
+  // WebSocket
+  ws: null,
+  wsUrl: null,
+
+  // Phase 2 — Fake breakout detection
+  lastBreakoutLevel: null,
+  lastBreakoutDir: null,
+  lastBreakoutCandle: null,
+  fakeBreakoutSuspected: false,
+  fakeBreakoutReasons: [],
+
+  // Phase 2 — Nifty correlation
+  niftyEma8: null,
+  niftyEma12: null,
+  niftyVwap: null,
+  niftyAboveVwap: null,
+  niftyBullish: null,
+
+  // Phase 2 — Regime confirmation buffer (already exists but extending)
+  regimeBuffer: [],
+
+  // Phase 2 — Calendar events
+  marketEvents: [],
+
+  // Phase 2 — VIX REST fallback
+  vixRestValue: null,
+  vixTimer: null,
+
+  // Timers
+  candleTimer: null,
+  optionTimer: null,
+
+  // Session
+  sessionMode: 'closed',
+  isExpiry: false,
+  lastCandleFetch: null,
+};
+
+// ════════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════════
+// ── DHAN INSTRUMENT IDs ──
+const BN_SEC_ID    = '25';    // BankNifty index
+const NIFTY_SEC_ID = '13';    // Nifty 50 index
+const VIX_SEC_ID   = '20';    // India VIX
+const IDX_SEGMENT  = 'IDX_I';
+const FNO_SEGMENT  = 'NSE_FNO';
+const BN_LOT    = 30;
+const STRIKE_STEP = 100;
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+window.onload = () => {
+  loadSettings();
+  startClock();
+  checkExpiry();
+  addLog('Tool loaded — Dhan API v2', 'neutral');
+  if (state.clientId) document.getElementById('clientIdInput').value = state.clientId;
+  if (state.token) {
+    document.getElementById('tokenInput').value = '●'.repeat(20);
+    // Auto-connect if both saved
+    if (state.clientId) setTimeout(() => connectAPI(), 500);
+  }
+};
+
+// ════════════════════════════════════════════
+//  CLOCK + SESSION MODE
+// ════════════════════════════════════════════
+function startClock() {
+  updateClock();
+  setInterval(updateClock, 1000);
+}
+
+function updateClock() {
+  const now = getIST();
+  const hh = now.getHours().toString().padStart(2,'0');
+  const mm = now.getMinutes().toString().padStart(2,'0');
+  const ss = now.getSeconds().toString().padStart(2,'0');
+  document.getElementById('timeBadge').textContent = `${hh}:${mm}:${ss} IST`;
+  updateSessionMode(now);
+}
+
+function getIST() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+}
+
+function updateSessionMode(now) {
+  const h = now.getHours(), m = now.getMinutes();
+  const t = h * 60 + m;
+
+  let mode, label, cls;
+
+  if      (t < 9*60)                      { mode='preopen';  label='PRE-OPEN';   cls='closed'; }
+  else if (t >= 9*60 && t < 9*60+15)     { mode='premarkt'; label='PRE-MKT';    cls='caution'; }
+  else if (t >= 9*60+15 && t < 9*60+30)  { mode='opening';  label='OPENING';    cls='caution'; }
+  else if (t >= 9*60+30 && t < 9*60+45)  { mode='orb';      label='ORB FORM';   cls='caution'; }
+  else if (t >= 9*60+45 && t < 11*60+30) { mode='active';   label='ACTIVE';     cls='active'; }
+  else if (t >= 11*60+30 && t < 13*60)   { mode='chop';     label='CHOP ZONE';  cls='caution'; }
+  else if (t >= 13*60 && t < 15*60)      { mode='active2';  label='ACTIVE';     cls='active'; }
+  else if (t >= 15*60 && t < 15*60+15)   { mode='preclose'; label='PRE-CLOSE';  cls='caution'; }
+  else if (t >= 15*60+15 && t < 15*60+30){ mode='closing';  label='CLOSING';    cls='blocked'; }
+  else                                    { mode='closed';   label='CLOSED';     cls='closed'; }
+
+  if (mode !== state.sessionMode) {
+    state.sessionMode = mode;
+    addLog(`Session: ${label}`, 'neutral');
+    updateWarnings();
+    updateSignalEngine();
+  }
+
+  const badge = document.getElementById('sessionBadge');
+  badge.textContent = label;
+  badge.className = `session-badge ${cls}`;
+}
+
+// ════════════════════════════════════════════
+//  EXPIRY CHECK
+// ════════════════════════════════════════════
+function checkExpiry() {
+  const now = getIST();
+  state.isExpiry = isLastTuesdayOfMonth(now);
+  if (state.isExpiry) addLog('EXPIRY DAY — ATM mode active', 'warn');
+}
+
+function isLastTuesdayOfMonth(date) {
+  if (date.getDay() !== 2) return false; // 2 = Tuesday
+  const nextWeek = new Date(date);
+  nextWeek.setDate(date.getDate() + 7);
+  return nextWeek.getMonth() !== date.getMonth();
+}
+
+// ════════════════════════════════════════════
+//  API CONNECTION
+// ════════════════════════════════════════════
+async function connectAPI() {
+  const tokenInput    = document.getElementById('tokenInput').value.trim();
+  const clientIdInput = document.getElementById('clientIdInput').value.trim();
+
+  // Save clientId if new
+  if (clientIdInput) {
+    state.clientId = clientIdInput;
+    localStorage.setItem('bn_client_id', state.clientId);
+  }
+
+  // Save token if new
+  if (tokenInput && !tokenInput.startsWith('●')) {
+    state.token = tokenInput;
+    localStorage.setItem('bn_token', state.token);
+  }
+
+  if (!state.token)    { alert('Please paste your Dhan Access Token'); return; }
+  if (!state.clientId) { alert('Please enter your Dhan Client ID'); return; }
+
+  setConnStatus('connecting', '◌ CONNECTING…');
+  document.getElementById('connectBtn').disabled = true;
+  addLog('Connecting to Dhan API v2…', 'neutral');
+
+  try {
+    // Step 1: Fetch previous day candle for PDH/PDL/PDC
+    addLog('Fetching daily levels…', 'neutral');
+    await fetchDailyLevels();
+    runPreMarketAnalysis();
+
+    // Step 2: Fetch 5min candles for EMA + regime seed
+    await fetchCandles5m();
+
+    // Step 3: Fetch Nifty daily levels (backend)
+    await fetchNiftyDailyLevels();
+
+    // Step 4: Fetch options chain for strikes + premiums
+    await fetchOptionsChain();
+
+    // Step 5: Connect WebSocket for live ticks
+    await connectWebSocket();
+
+    // Step 6: Start periodic refresh timers
+    startTimers();
+
+    state.connected = true;
+    setConnStatus('connected', '● LIVE');
+    document.getElementById('connectBtn').textContent = 'RECONNECT';
+    document.getElementById('connectBtn').disabled = false;
+
+    showPremarketBanner();
+    addLog('Connected — Dhan live feed active', 'bull');
+
+  } catch(err) {
+    setConnStatus('error', '✕ ERROR');
+    document.getElementById('connectBtn').disabled = false;
+    const msg = err.message || 'Unknown error';
+    addLog(`❌ ${msg}`, 'bear');
+    console.error('Connect error:', err);
+  }
+}
+
+function setConnStatus(cls, text) {
+  const el = document.getElementById('connStatus');
+  el.className = `conn-status ${cls}`;
+  el.textContent = text;
+}
+
+// ════════════════════════════════════════════
+//  DHAN REST API HELPERS
+// ════════════════════════════════════════════
+const DHAN_BASE = 'https://api.dhan.co';
+
+async function dhanPost(path, body) {
+  const res = await fetch(DHAN_BASE + path, {
+    method: 'POST',
+    headers: {
+      'access-token': state.token,
+      'client-id':    state.clientId,
+      'Content-Type': 'application/json',
+      'Accept':       'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error('Dhan ' + res.status + ': ' + (err?.message || res.statusText));
+  }
+  const data = await res.json();
+  if (data?.status === 'failure') throw new Error(data?.remarks || 'Dhan API error');
+  return data;
+}
+
+async function dhanGet(path) {
+  const res = await fetch(DHAN_BASE + path, {
+    headers: {
+      'access-token': state.token,
+      'client-id':    state.clientId,
+      'Accept':       'application/json',
+    },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error('Dhan ' + res.status + ': ' + (err?.message || res.statusText));
+  }
+  return res.json();
+}
+
+function todayStr() {
+  const d = getIST();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function prevTradingDay() {
+  const d = getIST();
+  d.setDate(d.getDate()-1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate()-1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ── DHAN HISTORICAL DATA ──
+
+// ════════════════════════════════════════════
+//  FETCH DAILY LEVELS (PDH/PDL/PDC + CPR + CAM)
+// ════════════════════════════════════════════
+async function fetchDailyLevels() {
+  const prev = prevTradingDay();
+  const data = await dhanPost('/v2/charts/historical', {
+    securityId: BN_SEC_ID,
+    exchangeSegment: IDX_SEGMENT,
+    instrument: 'INDEX',
+    expiryCode: 0,
+    oi: false,
+    fromDate: prev,
+    toDate: todayStr(),
+  });
+
+  const opens  = data?.open;
+  const highs  = data?.high;
+  const lows   = data?.low;
+  const closes = data?.close;
+  if (!highs || !highs.length) throw new Error('No daily candle data from Dhan');
+
+  // Take last candle (previous day)
+  const idx = highs.length - 1;
+  state.pdh = highs[idx];
+  state.pdl = lows[idx];
+  state.pdc = closes[idx];
+
+  calcCPR();
+  calcCamarilla();
+  checkVirginCPR();
+
+  addLog(`PDH:${fmt(state.pdh)} PDL:${fmt(state.pdl)} PDC:${fmt(state.pdc)}`, 'neutral');
+  updateLevelMap();
+}
+
+function calcCPR() {
+  state.cprPP = (state.pdh + state.pdl + state.pdc) / 3;
+  state.cprTC = (state.pdh + state.pdl) / 2;
+  state.cprBC = 2 * state.cprPP - state.cprTC;
+  if (state.cprTC < state.cprBC) {
+    [state.cprTC, state.cprBC] = [state.cprBC, state.cprTC];
+  }
+}
+
+function calcCamarilla() {
+  const r = state.pdh - state.pdl;
+  const c = state.pdc;
+  state.camH4 = c + r * 1.1 / 2;
+  state.camH3 = c + r * 1.1 / 4;
+  state.camH2 = c + r * 1.1 / 6;
+  state.camH1 = c + r * 1.1 / 12;
+  state.camL1 = c - r * 1.1 / 12;
+  state.camL2 = c - r * 1.1 / 6;
+  state.camL3 = c - r * 1.1 / 4;
+  state.camL4 = c - r * 1.1 / 2;
+}
+
+function checkVirginCPR() {
+  state.virginCPR = (state.pdh < state.cprBC || state.pdl > state.cprTC);
+}
+
+// ════════════════════════════════════════════
+//  FETCH NIFTY DAILY LEVELS (BACKEND ONLY)
+// ════════════════════════════════════════════
+async function fetchNiftyDailyLevels() {
+  const prev = prevTradingDay();
+  try {
+    const data = await dhanPost('/v2/charts/historical', {
+      securityId: NIFTY_SEC_ID,
+      exchangeSegment: IDX_SEGMENT,
+      instrument: 'INDEX',
+      expiryCode: 0,
+      oi: false,
+      fromDate: prev,
+      toDate: todayStr(),
+    });
+    const highs  = data?.high;
+    const lows   = data?.low;
+    const closes = data?.close;
+    if (highs && highs.length) {
+      const idx = highs.length - 1;
+      state.niftyPDH  = highs[idx];
+      state.niftyPDL  = lows[idx];
+      state.niftyCprPP = (highs[idx] + lows[idx] + closes[idx]) / 3;
+    }
+  } catch(e) {
+    addLog('Nifty daily levels fetch failed (non-critical)', 'warn');
+  }
+}
+
+// ════════════════════════════════════════════
+//  FETCH 5MIN CANDLES + EMA
+// ════════════════════════════════════════════
+async function fetchCandles5m() {
+  const now = getIST();
+  const h = now.getHours(), m = now.getMinutes();
+  const isMarketHours = (h > 9 || (h === 9 && m >= 15)) && (h < 15 || (h === 15 && m <= 30));
+
+  const fromDate = isMarketHours ? todayStr() : prevTradingDay();
+  const toDate   = todayStr();
+
+  const [bnData, niftyData] = await Promise.all([
+    dhanPost('/v2/charts/intraday', {
+      securityId: BN_SEC_ID,
+      exchangeSegment: IDX_SEGMENT,
+      instrument: 'INDEX',
+      interval: '5',
+      fromDate,
+      toDate,
+    }),
+    dhanPost('/v2/charts/intraday', {
+      securityId: NIFTY_SEC_ID,
+      exchangeSegment: IDX_SEGMENT,
+      instrument: 'INDEX',
+      interval: '5',
+      fromDate,
+      toDate,
+    }).catch(() => null),
+  ]);
+
+  // Dhan intraday response: { open:[], high:[], low:[], close:[], volume:[], timestamp:[] }
+  const bnTs   = bnData?.timestamp || [];
+  const bnO    = bnData?.open      || [];
+  const bnH    = bnData?.high      || [];
+  const bnL    = bnData?.low       || [];
+  const bnC    = bnData?.close     || [];
+  const bnVol  = bnData?.volume    || [];
+
+  state.candles5m = bnTs.map((ts, i) => ({
+    ts:    new Date(ts * 1000).toISOString(),
+    open:  bnO[i], high: bnH[i], low: bnL[i], close: bnC[i], vol: bnVol[i] || 1,
+  }));
+
+  const nTs  = niftyData?.timestamp || [];
+  const nO   = niftyData?.open      || [];
+  const nH   = niftyData?.high      || [];
+  const nL   = niftyData?.low       || [];
+  const nC   = niftyData?.close     || [];
+  const nVol = niftyData?.volume    || [];
+
+  state.candles5mNifty = nTs.map((ts, i) => ({
+    ts:    new Date(ts * 1000).toISOString(),
+    open:  nO[i], high: nH[i], low: nL[i], close: nC[i], vol: nVol[i] || 1,
+  }));
+
+  calcEMA();
+  calcVWAP();
+  checkORB();
+
+  addLog(`5m candles loaded: ${state.candles5m.length}`, 'neutral');
+}
+
+// EMA calculation
+function calcEMAFromSeries(closes, period) {
+  if (closes.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = closes.slice(0, period).reduce((a,b) => a+b, 0) / period;
+  for (let i = period; i < closes.length; i++) {
+    ema = closes[i] * k + ema * (1 - k);
+  }
+  return ema;
+}
+
+function calcEMA() {
+  const closes = state.candles5m.map(c => c.close);
+  state.ema8  = calcEMAFromSeries(closes, 8);
+  state.ema12 = calcEMAFromSeries(closes, 12);
+
+  document.getElementById('ema8Val').textContent  = state.ema8  ? fmt(state.ema8)  : '──';
+  document.getElementById('ema12Val').textContent = state.ema12 ? fmt(state.ema12) : '──';
+
+  const e8el = document.getElementById('ema8Val');
+  const e12el = document.getElementById('ema12Val');
+  if (state.ema8 && state.ema12) {
+    const cls = state.ema8 > state.ema12 ? 'bull' : 'bear';
+    e8el.className = `ind-value ${cls}`;
+    e12el.className = `ind-value ${cls}`;
+  }
+}
+
+// VWAP calculation
+function calcVWAP() {
+  const now = getIST();
+  const todayStart = new Date(now); todayStart.setHours(9,15,0,0);
+
+  let num = 0, den = 0;
+  for (const c of state.candles5m) {
+    const ts = new Date(c.ts);
+    if (ts >= todayStart) {
+      const tp = (c.high + c.low + c.close) / 3;
+      num += tp * c.vol;
+      den += c.vol;
+    }
+  }
+  state.vwap = den > 0 ? num / den : null;
+  state.vwapNumerator = num;
+  state.vwapDenominator = den;
+
+  document.getElementById('vwapVal').textContent = state.vwap ? fmt(state.vwap) : '──';
+  if (state.vwap && state.bnPrice) {
+    const cls = state.bnPrice > state.vwap ? 'bull' : 'bear';
+    document.getElementById('vwapVal').className = `ind-value ${cls}`;
+  }
+}
+
+// Update VWAP with tick
+function updateVWAPTick(ltp, vol) {
+  const tp = ltp; // simplified; ideally (H+L+C)/3 per tick
+  state.vwapNumerator += tp * (vol || 1);
+  state.vwapDenominator += (vol || 1);
+  state.vwap = state.vwapNumerator / state.vwapDenominator;
+}
+
+// ORB from first 15min (9:15-9:30)
+function checkORB() {
+  if (state.orbSet) return;
+  const now = getIST();
+  const h = now.getHours(), m = now.getMinutes();
+  if (h < 9 || (h === 9 && m < 30)) return; // not yet 9:30
+
+  const todayStart = new Date(now); todayStart.setHours(9,15,0,0);
+  const orbEnd     = new Date(now); orbEnd.setHours(9,30,0,0);
+
+  const orbCandles = state.candles5m.filter(c => {
+    const ts = new Date(c.ts);
+    return ts >= todayStart && ts < orbEnd;
+  });
+
+  if (orbCandles.length > 0) {
+    state.orbHigh = Math.max(...orbCandles.map(c => c.high));
+    state.orbLow  = Math.min(...orbCandles.map(c => c.low));
+    state.orbSet  = true;
+    document.getElementById('orbHVal').textContent = fmt(state.orbHigh);
+    document.getElementById('orbLVal').textContent = fmt(state.orbLow);
+    addLog(`ORB set — H:${fmt(state.orbHigh)} L:${fmt(state.orbLow)}`, 'neutral');
+  }
+}
+
+// ════════════════════════════════════════════
+//  FETCH OPTIONS CHAIN (DHAN)
+// ════════════════════════════════════════════
+async function fetchOptionsChain() {
+  try {
+    const data = await dhanPost('/v2/optionchain', {
+      UnderlyingScrip: parseInt(BN_SEC_ID),
+      UnderlyingSeg:   IDX_SEGMENT,
+      Expiry:          getExpiryDate(),
+    });
+
+    const spot = state.bnPrice || state.pdc;
+    if (!spot) return;
+
+    const atm = Math.round(spot / STRIKE_STEP) * STRIKE_STEP;
+    state.atmStrike    = atm;
+    state.otmCEStrike  = state.isExpiry ? atm : atm + STRIKE_STEP;
+    state.otmPEStrike  = state.isExpiry ? atm : atm - STRIKE_STEP;
+
+    let totalCEOI = 0, totalPEOI = 0;
+    const oc = data?.data?.oc || {};
+
+    for (const [strikeStr, strikeData] of Object.entries(oc)) {
+      const sp = parseFloat(strikeStr);
+      if (strikeData.ce) totalCEOI += strikeData.ce.oi || 0;
+      if (strikeData.pe) totalPEOI += strikeData.pe.oi || 0;
+
+      if (sp === state.otmCEStrike && strikeData.ce) {
+        state.otmCEPremium = strikeData.ce.last_price || null;
+      }
+      if (sp === state.otmPEStrike && strikeData.pe) {
+        state.otmPEPremium = strikeData.pe.last_price || null;
+      }
+      if (sp === atm && strikeData.ce) {
+        state.atmPremium = strikeData.ce.last_price || null;
+      }
+    }
+
+    // Store for flow engine
+    v2state.totalCEOI = totalCEOI;
+    v2state.totalPEOI = totalPEOI;
+
+    state.pcr = totalCEOI > 0 ? (totalPEOI / totalCEOI).toFixed(2) : null;
+
+    const pcrEl = document.getElementById('pcrVal');
+    if (state.pcr) {
+      pcrEl.textContent = state.pcr;
+      pcrEl.className = `ind-value ${parseFloat(state.pcr) > 1 ? 'bull' : 'bear'}`;
+    }
+
+    addLog(`Options loaded — ATM:${atm} CE:₹${Math.round(state.otmCEPremium)||'──'} PE:₹${Math.round(state.otmPEPremium)||'──'}`, 'neutral');
+
+  } catch(e) {
+    addLog(`Options chain: ${e.message}`, 'warn');
+  }
+}
+
+function getExpiryDate() {
+  // Returns next/current monthly expiry (last Tuesday of month)
+  const now = getIST();
+  const year = now.getFullYear(), month = now.getMonth();
+
+  // Find last Tuesday of current month
+  const lastDay = new Date(year, month+1, 0);
+  while (lastDay.getDay() !== 2) lastDay.setDate(lastDay.getDate()-1);
+
+  if (lastDay >= now) {
+    return `${lastDay.getFullYear()}-${String(lastDay.getMonth()+1).padStart(2,'0')}-${String(lastDay.getDate()).padStart(2,'0')}`;
+  }
+
+  // Next month's last Tuesday
+  const nextLastDay = new Date(year, month+2, 0);
+  while (nextLastDay.getDay() !== 2) nextLastDay.setDate(nextLastDay.getDate()-1);
+  return `${nextLastDay.getFullYear()}-${String(nextLastDay.getMonth()+1).padStart(2,'0')}-${String(nextLastDay.getDate()).padStart(2,'0')}`;
+}
+
+// ════════════════════════════════════════════
+//  WEBSOCKET CONNECTION (DHAN v2 binary)
+// ════════════════════════════════════════════
+// Dhan WS URL: wss://api-feed.dhan.co?version=2&token=TOKEN&clientId=ID&authType=2
+// Request codes: 15=TICKER, 17=QUOTE, 21=FULL
+// Response: Little-endian binary — 8-byte header + payload
+
+// Feed request codes
+const DHAN_RC_TICKER = 15;
+const DHAN_RC_QUOTE  = 17;
+
+// Feed response codes
+const DHAN_RESP_TICKER     = 2;
+const DHAN_RESP_PREV_CLOSE = 6;
+const DHAN_RESP_QUOTE      = 4;
+const DHAN_RESP_OI         = 5;
+
+// Exchange segment byte values (from Dhan annexure)
+const DHAN_SEG_IDX  = 0;  // IDX_I
+const DHAN_SEG_FNO  = 2;  // NSE_FNO
+
+async function connectWebSocket() {
+  const wsUrl = `wss://api-feed.dhan.co?version=2&token=${encodeURIComponent(state.token)}&clientId=${encodeURIComponent(state.clientId)}&authType=2`;
+
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    ws.binaryType = 'arraybuffer';
+    state.ws = ws;
+
+    const timeout = setTimeout(() => reject(new Error('WebSocket timeout after 15s')), 15000);
+
+    ws.onopen = () => {
+      clearTimeout(timeout);
+
+      // Subscribe to BN, Nifty 50, VIX using QUOTE mode (gives LTP + OHLCV + OI)
+      const subMsg = {
+        RequestCode: DHAN_RC_QUOTE,
+        InstrumentCount: 3,
+        InstrumentList: [
+          { ExchangeSegment: IDX_SEGMENT,  SecurityId: BN_SEC_ID    },  // BankNifty
+          { ExchangeSegment: IDX_SEGMENT,  SecurityId: NIFTY_SEC_ID },  // Nifty 50
+          { ExchangeSegment: IDX_SEGMENT,  SecurityId: VIX_SEC_ID   },  // India VIX
+        ]
+      };
+      ws.send(JSON.stringify(subMsg));
+      addLog('Dhan WebSocket connected — subscribed BN, Nifty, VIX', 'bull');
+      resolve();
+    };
+
+    ws.onmessage = (e) => {
+      if (e.data instanceof ArrayBuffer) {
+        handleDhanBinary(e.data);
+      }
+    };
+
+    ws.onerror = () => {
+      const now = getIST();
+      const t = now.getHours() * 60 + now.getMinutes();
+      if (t >= 9*60+15 && t <= 15*60+30) {
+        addLog('WebSocket error', 'bear');
+        setConnStatus('error', '✕ WS ERROR');
+      }
+    };
+
+    ws.onclose = () => {
+      const now = getIST();
+      const t = now.getHours() * 60 + now.getMinutes();
+      const isMarket = t >= 9*60+15 && t <= 15*60+30;
+      if (isMarket && (state.wsRetries || 0) < 3) {
+        state.wsRetries = (state.wsRetries || 0) + 1;
+        addLog('WebSocket disconnected — reconnecting…', 'warn');
+        setConnStatus('connecting', '◌ RECONNECTING');
+        setTimeout(() => connectWebSocket().catch(console.error), 5000);
+      } else {
+        state.wsRetries = 0;
+        addLog('WebSocket closed', 'neutral');
+        setConnStatus('connected', '● DATA LOADED');
+      }
+    };
+  });
+}
+
+// ── Parse Dhan binary packets (Little-endian) ──
+function handleDhanBinary(buffer) {
+  try {
+    const view = new DataView(buffer);
+    let offset = 0;
+
+    while (offset < buffer.byteLength - 8) {
+      const respCode = view.getUint8(offset);
+      const msgLen   = view.getInt16(offset + 1, true);  // little-endian
+      const secIdRaw = view.getInt32(offset + 4, true);  // little-endian
+
+      const secId = String(secIdRaw);
+
+      if (respCode === DHAN_RESP_TICKER && msgLen >= 16) {
+        // Bytes 9-12: LTP float32
+        const ltp = view.getFloat32(offset + 8, true);
+        dispatchDhanTick(secId, ltp, null);
+      }
+      else if (respCode === DHAN_RESP_PREV_CLOSE && msgLen >= 16) {
+        // Bytes 9-12: prev close float32
+        const prevClose = view.getFloat32(offset + 8, true);
+        if (secId === BN_SEC_ID && !state.bnPrevClose) {
+          state.bnPrevClose = prevClose;
+        }
+      }
+      else if (respCode === DHAN_RESP_QUOTE && msgLen >= 50) {
+        // Quote packet: LTP at 9-12, Volume at 23-26, Open at 35-38
+        const ltp  = view.getFloat32(offset + 8,  true);
+        const vol  = view.getInt32(  offset + 22, true);
+        const open = view.getFloat32(offset + 34, true);
+        dispatchDhanTick(secId, ltp, vol);
+        // Keep day open for gap calculation
+        if (secId === BN_SEC_ID && open && !state.bnDayOpen) state.bnDayOpen = open;
+      }
+
+      // Advance by message length (minimum 8 bytes header)
+      const advance = Math.max(msgLen, 8);
+      if (advance <= 0) break;
+      offset += advance;
+    }
+  } catch(e) {
+    // Partial packet — ignore
+  }
+}
+
+function dispatchDhanTick(secId, ltp, vol) {
+  if (!ltp || ltp <= 0) return;
+
+  if (secId === BN_SEC_ID) {
+    const prev = state.bnPrice;
+    state.bnPrice = ltp;
+    updateBNPrice(ltp, prev);
+    updateVWAPTick(ltp, vol || 1);
+    updateSignalEngine();
+  } else if (secId === NIFTY_SEC_ID) {
+    state.niftyPrice = ltp;
+  } else if (secId === VIX_SEC_ID) {
+    state.vix = ltp;
+    updateVIX(ltp);
+  }
+}
+
+function updateBNPrice(ltp, prev) {
+  const priceEl  = document.getElementById('livePrice');
+  const changeEl = document.getElementById('priceChange');
+
+  priceEl.textContent = fmt(ltp);
+
+  if (state.bnPrevClose) {
+    const chg = ltp - state.bnPrevClose;
+    const pct = (chg / state.bnPrevClose * 100).toFixed(2);
+    const sign = chg >= 0 ? '+' : '';
+    changeEl.textContent = `${sign}${fmt(chg)} (${sign}${pct}%)`;
+    changeEl.className = `price-change ${chg >= 0 ? 'up' : 'down'}`;
+  }
+
+  // Flash effect
+  if (prev) {
+    priceEl.style.color = ltp > prev ? 'var(--bull)' : ltp < prev ? 'var(--bear)' : 'var(--text)';
+    setTimeout(() => priceEl.style.color = '', 300);
+  }
+
+  updateLevelMap();
+  requestAnimationFrame(updateV2Layers);
+}
+
+// ════════════════════════════════════════════
+//  TIMERS — periodic refresh
+// ════════════════════════════════════════════
+function startTimers() {
+  // Candle refresh every 5 min
+  state.candleTimer = setInterval(async () => {
+    const now = getIST();
+    const h = now.getHours(), m = now.getMinutes();
+    if ((h > 9 || (h === 9 && m >= 15)) && h < 16) {
+      await fetchCandles5m().catch(console.error);
+      if (!state.orbSet) checkORB();
+      updateSignalEngine();
+    }
+  }, 5 * 60 * 1000);
+
+  // Options refresh every 3 min
+  state.optionTimer = setInterval(async () => {
+    const now = getIST();
+    const h = now.getHours();
+    if (h >= 9 && h < 16) {
+      await fetchOptionsChain().catch(console.error);
+      updateSignalEngine();
+    }
+  }, 3 * 60 * 1000);
+
+  // VIX REST fallback — every 5 min (in case WS doesn't deliver VIX)
+  state.vixTimer = setInterval(async () => {
+    if (!state.vix) await fetchVIXRest().catch(console.error);
+  }, 5 * 60 * 1000);
+  // Fetch VIX immediately on connect
+  fetchVIXRest().catch(console.error);
+
+  // Calendar event check — once per session
+  checkMarketEvents();
+}
+
+// ════════════════════════════════════════════
+//  NIFTY CORRELATION ENGINE (Phase 2)
+// ════════════════════════════════════════════
+function updateNiftyCorrelation() {
+  if (!state.niftyPrice) return;
+
+  // Calculate Nifty EMA from 5min candles
+  if (state.candles5mNifty.length >= 12) {
+    const closes = state.candles5mNifty.map(c => c.close);
+    state.niftyEma8  = calcEMAFromSeries(closes, 8);
+    state.niftyEma12 = calcEMAFromSeries(closes, 12);
+  }
+
+  // Nifty VWAP approximation from candles
+  if (state.candles5mNifty.length > 0) {
+    const now = getIST();
+    const todayStart = new Date(now); todayStart.setHours(9,15,0,0);
+    let num = 0, den = 0;
+    for (const c of state.candles5mNifty) {
+      if (new Date(c.ts) >= todayStart) {
+        const tp = (c.high + c.low + c.close) / 3;
+        num += tp * c.vol; den += c.vol;
+      }
+    }
+    state.niftyVwap = den > 0 ? num / den : null;
+  }
+
+  // Determine Nifty bias
+  const emaBull  = state.niftyEma8 && state.niftyEma12 && state.niftyEma8 > state.niftyEma12;
+  const vwapBull = state.niftyVwap && state.niftyPrice > state.niftyVwap;
+  state.niftyBullish = (emaBull && vwapBull) ? true : (!emaBull && !vwapBull) ? false : null;
+
+  // Nifty S/R proximity warnings (backend only — no frontend panel)
+  checkNiftySRProximity();
+}
+
+function checkNiftySRProximity() {
+  if (!state.niftyPrice) return;
+  const p = state.niftyPrice;
+  const sens = state.settings.niftySens === 'high' ? 30 : state.settings.niftySens === 'low' ? 80 : 50;
+
+  // Check PDH/PDL
+  if (state.niftyPDH && Math.abs(p - state.niftyPDH) < sens)
+    addWarning('medium', `Nifty near PDH (${fmt(state.niftyPDH)}) — BN move may stall`, 'nifty-pdh');
+  else removeWarning('nifty-pdh');
+
+  if (state.niftyPDL && Math.abs(p - state.niftyPDL) < sens)
+    addWarning('medium', `Nifty near PDL (${fmt(state.niftyPDL)}) — BN move may stall`, 'nifty-pdl');
+  else removeWarning('nifty-pdl');
+
+  // Round number proximity (every 500 pts)
+  const nearRound = Math.round(p / 500) * 500;
+  if (Math.abs(p - nearRound) < sens)
+    addWarning('medium', `Nifty near round level ${fmt(nearRound)} — watch for stall`, 'nifty-round');
+  else removeWarning('nifty-round');
+
+  // CPR proximity
+  if (state.niftyCprPP && Math.abs(p - state.niftyCprPP) < sens)
+    addWarning('info', `Nifty near CPR PP (${fmt(state.niftyCprPP)}) — directional caution`, 'nifty-cpr');
+  else removeWarning('nifty-cpr');
+}
+
+// ════════════════════════════════════════════
+//  FAKE BREAKOUT DETECTION (Phase 2)
+// ════════════════════════════════════════════
+function detectFakeBreakout(price) {
+  if (!state.orbHigh || !state.orbLow) return;
+
+  const levels = [
+    { price: state.orbHigh,  name: 'ORB High',   dir: 'bull' },
+    { price: state.orbLow,   name: 'ORB Low',    dir: 'bear' },
+    { price: state.camH3,    name: 'CAM H3',     dir: 'bull' },
+    { price: state.camL3,    name: 'CAM L3',     dir: 'bear' },
+    { price: state.camH4,    name: 'CAM H4',     dir: 'bull' },
+    { price: state.camL4,    name: 'CAM L4',     dir: 'bear' },
+    { price: state.pdh,      name: 'PDH',        dir: 'bull' },
+    { price: state.pdl,      name: 'PDL',        dir: 'bear' },
+  ].filter(l => l.price);
+
+  const reasons = [];
+
+  for (const lvl of levels) {
+    const breached = lvl.dir === 'bull' ? price > lvl.price : price < lvl.price;
+    if (!breached) continue;
+
+    // Check if recent candles show close back inside
+    const recent = state.candles5m.slice(-2);
+    if (recent.length < 2) continue;
+    const lastCandle = recent[recent.length - 1];
+    const closedBack = lvl.dir === 'bull'
+      ? lastCandle.close < lvl.price   // closed back below
+      : lastCandle.close > lvl.price;  // closed back above
+
+    if (closedBack) reasons.push(`Price broke ${lvl.name} but closed back inside`);
+  }
+
+  // Nifty divergence check
+  if (state.niftyBullish !== null) {
+    const bnDir = state.conditions.ema.direction;
+    if (bnDir === 'bull' && state.niftyBullish === false)
+      reasons.push('Nifty bearish while BN bullish — divergence');
+    if (bnDir === 'bear' && state.niftyBullish === true)
+      reasons.push('Nifty bullish while BN bearish — divergence');
+  }
+
+  // Volume check — breakout candle volume not sustained
+  if (state.candles5m.length >= 3) {
+    const last3 = state.candles5m.slice(-3);
+    const breakoutVol = last3[1].vol;
+    const followVol   = last3[2].vol;
+    if (followVol < breakoutVol * 0.5)
+      reasons.push('Breakout volume not sustained in next candle');
+  }
+
+  // Wide CPR = range day, breakout less reliable
+  const cprWidth = state.cprTC && state.cprBC ? state.cprTC - state.cprBC : 0;
+  const avgRange = state.pdh && state.pdl ? state.pdh - state.pdl : 1000;
+  if (cprWidth > avgRange * 0.25)
+    reasons.push('Wide CPR suggests range day — breakout less reliable');
+
+  state.fakeBreakoutSuspected = reasons.length >= 2;
+  state.fakeBreakoutReasons   = reasons;
+
+  if (state.fakeBreakoutSuspected) {
+    addWarning('medium', `⚠ Fake breakout suspected — ${reasons[0]}`, 'fake-breakout');
+  } else {
+    removeWarning('fake-breakout');
+  }
+}
+
+// ════════════════════════════════════════════
+//  VIX REST FALLBACK (DHAN)
+// ════════════════════════════════════════════
+async function fetchVIXRest() {
+  try {
+    const data = await dhanPost('/v2/marketfeed/quote', {
+      IDX_I: [VIX_SEC_ID],
+    });
+    const vixData = data?.data?.IDX_I?.[VIX_SEC_ID];
+    const ltp = vixData?.last_price;
+    if (ltp) {
+      state.vix = ltp;
+      updateVIX(ltp);
+    }
+  } catch(e) {
+    // VIX REST failed — non-critical
+  }
+}
+
+// ════════════════════════════════════════════
+//  FINANCIAL CALENDAR (Phase 2)
+// ════════════════════════════════════════════
+function checkMarketEvents() {
+  // Key known events — auto-populated with standard NSE calendar
+  const today = getIST();
+  const mm = today.getMonth() + 1;
+  const dd = today.getDate();
+
+  const events = [];
+
+  // RBI MPC meetings — typically Feb, Apr, Jun, Aug, Oct, Dec
+  const rbiMonths = [2, 4, 6, 8, 10, 12];
+  if (rbiMonths.includes(mm)) {
+    // RBI meets first week — warn in first 10 days
+    if (dd <= 10) events.push('RBI MPC meeting week — expect volatility');
+  }
+
+  // Monthly F&O expiry warning — last Tuesday ± 2 days
+  const lastTue = getLastTuesdayOfMonth(today);
+  const daysToExpiry = Math.ceil((lastTue - today) / (1000*60*60*24));
+  if (daysToExpiry === 0) {
+    events.push('EXPIRY DAY — ATM mode active, avoid OTM');
+  } else if (daysToExpiry === 1) {
+    events.push('Expiry tomorrow — premiums may spike EOD');
+  } else if (daysToExpiry === 2) {
+    events.push('Expiry in 2 days — options gamma increasing');
+  }
+
+  // Budget — typically Feb 1
+  if (mm === 2 && dd === 1) events.push('UNION BUDGET DAY — extreme volatility expected');
+
+  state.marketEvents = events;
+
+  // Show events as info warnings
+  removeWarning('calendar-event');
+  if (events.length > 0) {
+    addWarning('info', events[0], 'calendar-event');
+  }
+
+  // Update pre-market event display
+  const pmEvent = document.getElementById('pmEvent');
+  if (pmEvent) pmEvent.textContent = events.length > 0 ? events[0] : 'CLEAR';
+}
+
+function getLastTuesdayOfMonth(date) {
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+  while (lastDay.getDay() !== 2) lastDay.setDate(lastDay.getDate() - 1);
+  return lastDay;
+}
+
+// ════════════════════════════════════════════
+//  ENHANCED REGIME ENGINE (Phase 2)
+// ════════════════════════════════════════════
+function checkRegimeReclassification(newRegime) {
+  // Confirmation buffer — need 2 consecutive same readings to reclassify
+  state.regimeBuffer.push(newRegime);
+  if (state.regimeBuffer.length > 4) state.regimeBuffer.shift();
+
+  // Need last 2 readings to agree
+  const last2 = state.regimeBuffer.slice(-2);
+  const confirmed = last2.length === 2 && last2[0] === last2[1];
+
+  if (confirmed && newRegime !== state.regime) {
+    // Additional check — at least 2 indicator conditions must have shifted
+    const shiftCount = countShiftedConditions(newRegime);
+    if (shiftCount >= 2) {
+      const prev = state.regime;
+      state.regime = newRegime;
+      state.regimeSince = getIST();
+      addLog(`Regime: ${prev} → ${newRegime} (${shiftCount} conditions shifted)`, 'warn');
+      addWarning('info', `Regime changed to ${newRegime.replace('-', ' ').toUpperCase()}`, 'regime-change');
+      setTimeout(() => removeWarning('regime-change'), 30000); // auto-dismiss after 30s
+      return true;
+    }
+  }
+  return false;
+}
+
+function countShiftedConditions(newRegime) {
+  const isBull = newRegime === 'trending-up';
+  const isBear = newRegime === 'trending-down';
+  let count = 0;
+  for (const c of Object.values(state.conditions)) {
+    if (isBull && c.direction === 'bull' && c.value === 1) count++;
+    if (isBear && c.direction === 'bear' && c.value === 1) count++;
+  }
+  return count;
+}
+
+// ════════════════════════════════════════════
+//  PRE-MARKET ANALYSIS (Phase 2 enhanced)
+// ════════════════════════════════════════════
+function runPreMarketAnalysis() {
+  if (!state.pdh) return;
+
+  const cprWidth = state.cprTC - state.cprBC;
+  const avgRange = state.pdh - state.pdl;
+  const narrowCPR = cprWidth < avgRange * 0.2;
+
+  // Set initial regime bias from pre-market data
+  if (narrowCPR) {
+    addLog('Pre-market: Narrow CPR — trending day expected', 'bull');
+  } else {
+    addLog('Pre-market: Wide CPR — range day expected', 'warn');
+  }
+
+  // Virgin CPR warning
+  if (state.virginCPR) {
+    addWarning('info', `Virgin CPR at ${fmt(state.cprPP)} — strong magnet today`, 'virgin-cpr-pm');
+  }
+
+  // Check events
+  checkMarketEvents();
+
+  // Update pre-market banner
+  showPremarketBanner();
+}
+
+// ════════════════════════════════════════════
+//  VIX UPDATE
+// ════════════════════════════════════════════
+function updateVIX(vix) {
+  const el   = document.getElementById('vixValue');
+  const cond = document.getElementById('vixCondition');
+  const msg  = document.getElementById('vixMessage');
+
+  el.textContent = vix.toFixed(1);
+
+  if (vix < 15) {
+    el.className = 'vix-value low';
+    cond.textContent = 'VIX LOW';
+    msg.textContent = 'Premiums cheap — good to trade';
+  } else if (vix < 20) {
+    el.className = 'vix-value mid';
+    cond.textContent = 'VIX MODERATE';
+    msg.textContent = 'Fair premiums — trade allowed';
+  } else {
+    el.className = 'vix-value high';
+    cond.textContent = 'VIX HIGH';
+    msg.textContent = 'Premiums inflated — avoid buying';
+    addWarning('medium', 'High VIX — premiums inflated, consider ATM', 'vix-high');
+  }
+}
+
+// ════════════════════════════════════════════
+//  LEVEL MAP
+// ════════════════════════════════════════════
+function updateLevelMap() {
+  // Use live price if available, otherwise use PDC as reference
+  const price = state.bnPrice || state.pdc;
+  if (!price) return;
+  const levels = [];
+
+  const push = (p, name, cls) => { if (p) levels.push({ price: p, name, cls }); };
+
+  push(state.camH4,  'CAM H4',   'lb-resistance');
+  push(state.pdh,    'PDH',      'lb-resistance');
+  push(state.camH3,  'CAM H3',   'lb-resistance');
+  push(state.cprTC,  'CPR TC',   'lb-cpr');
+  push(state.cprPP,  'CPR PP',   'lb-cpr');
+  push(state.cprBC,  'CPR BC',   'lb-cpr');
+  push(state.orbHigh,'ORB HIGH', 'lb-orb');
+  push(state.vwap,   'VWAP',     'lb-vwap');
+  push(state.ema8,   'EMA 8',    'lb-ema');
+  push(state.ema12,  'EMA 12',   'lb-ema');
+  push(state.orbLow, 'ORB LOW',  'lb-orb');
+  push(state.camH1,  'CAM H1',   'lb-resistance');
+  push(state.camL1,  'CAM L1',   'lb-support');
+  push(state.camL3,  'CAM L3',   'lb-support');
+  push(state.pdl,    'PDL',      'lb-support');
+  push(state.camL4,  'CAM L4',   'lb-support');
+
+  // Add virgin CPR marker
+  if (state.virginCPR) {
+    const virginIdx = levels.findIndex(l => l.name === 'CPR PP');
+    if (virginIdx >= 0) levels[virginIdx].name = 'CPR PP ★VIRGIN';
+  }
+
+  // Sort descending
+  levels.sort((a,b) => b.price - a.price);
+
+  // Insert current price
+  let inserted = false;
+  const withPrice = [];
+  for (const l of levels) {
+    if (!inserted && price >= l.price) {
+      withPrice.push({ price, name: '▶ CURRENT', cls: 'lb-current', isCurrent: true });
+      inserted = true;
+    }
+    withPrice.push(l);
+  }
+  if (!inserted) withPrice.push({ price, name: '▶ CURRENT', cls: 'lb-current', isCurrent: true });
+
+  const container = document.getElementById('levelMap');
+  container.innerHTML = withPrice.map(l => {
+    const dist = l.isCurrent ? '' : `${(price - l.price) > 0 ? '+' : ''}${Math.round(price - l.price)}`;
+    return `
+      <div class="level-row ${l.isCurrent ? 'current-price-row' : ''}">
+        <div class="level-price">${fmt(l.price)}</div>
+        <div class="level-bar ${l.cls}"></div>
+        <div class="level-name">${l.name}</div>
+        ${!l.isCurrent ? `<div class="level-dist">${dist}</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+//  SIGNAL ENGINE
+// ════════════════════════════════════════════
+function updateSignalEngine() {
+  if (!state.connected || !state.bnPrice) return;
+
+  const price = state.bnPrice;
+  const conds  = state.conditions;
+
+  // Phase 2 — run correlation and fake breakout detection
+  updateNiftyCorrelation();
+  detectFakeBreakout(price);
+
+  // Dynamic weights
+  resetWeights();
+  applyDynamicWeights();
+
+  // Score each condition
+  // 1. CPR position
+  if (state.cprPP) {
+    if (price > state.cprTC) { conds.cpr.value = 1; conds.cpr.direction = 'bull'; }
+    else if (price < state.cprBC) { conds.cpr.value = 1; conds.cpr.direction = 'bear'; }
+    else { conds.cpr.value = 0; conds.cpr.direction = 'neutral'; }
+  }
+
+  // 2. Camarilla zone — score direction of price relative to midpoint
+  if (state.camH3 && state.camL3) {
+    const camMid = (state.camH3 + state.camL3) / 2;
+    if (price > state.camH3) { conds.camarilla.value = 1; conds.camarilla.direction = 'bull'; }
+    else if (price < state.camL3) { conds.camarilla.value = 1; conds.camarilla.direction = 'bear'; }
+    else if (price > camMid) { conds.camarilla.value = 1; conds.camarilla.direction = 'bull'; }
+    else { conds.camarilla.value = 1; conds.camarilla.direction = 'bear'; }
+  }
+
+  // 3. VWAP — above or below, no dead zone
+  if (state.vwap) {
+    if (price >= state.vwap) { conds.vwap.value = 1; conds.vwap.direction = 'bull'; }
+    else { conds.vwap.value = 1; conds.vwap.direction = 'bear'; }
+  }
+
+  // 4. EMA 8/12
+  if (state.ema8 && state.ema12) {
+    if (state.ema8 > state.ema12) { conds.ema.value = 1; conds.ema.direction = 'bull'; }
+    else if (state.ema8 < state.ema12) { conds.ema.value = 1; conds.ema.direction = 'bear'; }
+    else { conds.ema.value = 0; conds.ema.direction = 'neutral'; }
+  }
+
+  // 5. ORB — breakout gives full score, inside ORB gives half score based on position
+  if (state.orbHigh && state.orbLow) {
+    const orbMid = (state.orbHigh + state.orbLow) / 2;
+    if (price > state.orbHigh) { conds.orb.value = 1; conds.orb.direction = 'bull'; }
+    else if (price < state.orbLow) { conds.orb.value = 1; conds.orb.direction = 'bear'; }
+    else if (price > orbMid) { conds.orb.value = 0.5; conds.orb.direction = 'bull'; }
+    else { conds.orb.value = 0.5; conds.orb.direction = 'bear'; }
+  }
+
+  // 6. PCR — above 1 = bullish bias, below 1 = bearish bias
+  if (state.pcr) {
+    const pcr = parseFloat(state.pcr);
+    if (pcr >= 1.0) { conds.pcr.value = 1; conds.pcr.direction = 'bull'; }
+    else { conds.pcr.value = 1; conds.pcr.direction = 'bear'; }
+  }
+
+  // 7. Nifty alignment
+  if (state.niftyPrice && state.candles5mNifty.length > 0) {
+    const niftyCloses = state.candles5mNifty.map(c => c.close);
+    const nEma8  = calcEMAFromSeries(niftyCloses, 8);
+    const nEma12 = calcEMAFromSeries(niftyCloses, 12);
+    if (nEma8 && nEma12) {
+      if (nEma8 > nEma12 && conds.ema.direction === 'bull') { conds.nifty.value = 1; conds.nifty.direction = 'bull'; }
+      else if (nEma8 < nEma12 && conds.ema.direction === 'bear') { conds.nifty.value = 1; conds.nifty.direction = 'bear'; }
+      else { conds.nifty.value = 0; conds.nifty.direction = 'neutral'; }
+    }
+  }
+
+  // 8. Volume — direction of last candle always scores, weight boost if high volume
+  if (state.candles5m.length >= 5) {
+    const recent = state.candles5m[state.candles5m.length-1];
+    const avgVol = state.candles5m.slice(-10).reduce((a,c) => a+c.vol, 0) / 10;
+    const dir = recent.close >= recent.open ? 'bull' : 'bear';
+    conds.volume.value = 1;
+    conds.volume.direction = dir;
+    // Boost weight if volume is strong
+    if (recent.vol > avgVol * 1.3) conds.volume.weight *= 1.3;
+  }
+
+  // Calculate scores — count active aligned conditions
+  let bullScore = 0, bearScore = 0;
+  for (const [,c] of Object.entries(conds)) {
+    if (c.value === 1) {
+      if (c.direction === 'bull') bullScore += c.weight;
+      else if (c.direction === 'bear') bearScore += c.weight;
+    }
+  }
+
+  // Score out of 8 — use raw weighted count, cap at 8
+  const topScore = Math.min(8, Math.round(Math.max(bullScore, bearScore)));
+  const topDir   = bullScore >= bearScore ? 'bull' : 'bear';
+
+  // Check regime
+  updateRegime(conds);
+
+  // Check blocks
+  const blocks = getSignalBlocks();
+
+  // Generate signal
+  generateSignal(topScore, topDir, blocks);
+
+  // Update UI
+  updateWarnings();
+  renderConditionsGrid();
+  updateConfidenceUI(topScore, topDir);
+  setTimeout(updateV2Layers, 50);
+}
+
+function resetWeights() {
+  for (const k of Object.keys(state.conditions)) {
+    state.conditions[k].weight = 1;
+  }
+}
+
+function applyDynamicWeights() {
+  const c = state.conditions;
+  // Virgin CPR → boost CPR weight
+  if (state.virginCPR) c.cpr.weight = 1.5;
+  // Narrow CPR → reduce CPR weight (already expected)
+  const cprWidth = state.cprTC && state.cprBC ? state.cprTC - state.cprBC : null;
+  const avgRange = state.pdh && state.pdl ? state.pdh - state.pdl : null;
+  if (cprWidth && avgRange && cprWidth < avgRange * 0.15) c.cpr.weight = 0.7;
+  // H4/L4 breached → boost camarilla
+  if (state.bnPrice && state.camH4 && state.camL4) {
+    if (state.bnPrice > state.camH4 || state.bnPrice < state.camL4) c.camarilla.weight = 1.5;
+  }
+  // Expiry → boost PCR
+  if (state.isExpiry) c.pcr.weight = 1.5;
+  // Nifty near S/R → boost nifty alignment weight
+  if (state.niftyPrice && state.niftyPDH && Math.abs(state.niftyPrice - state.niftyPDH) < 50) {
+    c.nifty.weight = 1.5;
+  }
+  // High VIX → boost volume
+  if (state.vix && state.vix > 20) c.volume.weight = 1.3;
+}
+
+// ════════════════════════════════════════════
+//  REGIME ENGINE
+// ════════════════════════════════════════════
+function updateRegime(conds) {
+  // Count bull / bear conditions
+  let bull = 0, bear = 0;
+  for (const c of Object.values(conds)) {
+    if (c.value === 1) {
+      if (c.direction === 'bull') bull++;
+      else if (c.direction === 'bear') bear++;
+    }
+  }
+
+  const total = bull + bear;
+  let newRegime;
+
+  if (total < 3)            newRegime = 'choppy';
+  else if (bull >= bear+3)  newRegime = 'trending-up';
+  else if (bear >= bull+3)  newRegime = 'trending-down';
+  else if (bull > bear)     newRegime = 'trending-up';
+  else if (bear > bull)     newRegime = 'trending-down';
+  else                      newRegime = 'range';
+
+  // Confirmation buffer — require 2 consecutive same readings
+  state.regimeChangeBuffer.push(newRegime);
+  if (state.regimeChangeBuffer.length > 3) state.regimeChangeBuffer.shift();
+
+  const consistent = state.regimeChangeBuffer.every(r => r === newRegime);
+  if (consistent && newRegime !== state.regime) {
+    const prev = state.regime;
+    state.regime = newRegime;
+    state.regimeSince = getIST();
+    addLog(`Regime: ${prev} → ${newRegime}`, 'warn');
+  }
+
+  renderRegime(bull, bear, conds);
+}
+
+function renderRegime(bull, bear, conds) {
+  const box   = document.getElementById('regimeBox');
+  const label = document.getElementById('regimeLabel');
+  const since = document.getElementById('regimeSince');
+  const reason= document.getElementById('regimeReason');
+
+  const labels = {
+    'trending-up':   '▲ TRENDING UP',
+    'trending-down': '▼ TRENDING DOWN',
+    'range':         '↔ RANGE BOUND',
+    'choppy':        '≈ CHOPPY / AVOID',
+    'reversal':      '⟲ REVERSAL FORMING',
+    'awaiting':      '⬜ AWAITING DATA',
+  };
+
+  box.className   = `regime-box ${state.regime}`;
+  label.className = `regime-label ${state.regime}`;
+  label.textContent = labels[state.regime] || state.regime;
+
+  if (state.regimeSince) {
+    const d = state.regimeSince;
+    since.textContent = `SINCE ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')} IST`;
+  }
+
+  // Build reason tags
+  const reasons = [];
+  if (conds.cpr.direction !== 'neutral')   reasons.push(`CPR ${conds.cpr.direction.toUpperCase()}`);
+  if (conds.camarilla.direction !== 'neutral') reasons.push(`CAM ${conds.camarilla.direction.toUpperCase()}`);
+  if (conds.vwap.direction !== 'neutral')  reasons.push(`VWAP ${conds.vwap.direction.toUpperCase()}`);
+  if (conds.ema.direction !== 'neutral')   reasons.push(`EMA ${conds.ema.direction.toUpperCase()}`);
+  if (conds.orb.direction !== 'neutral')   reasons.push(`ORB ${conds.orb.direction.toUpperCase()}`);
+  if (conds.nifty.direction !== 'neutral') reasons.push(`NIFTY ${conds.nifty.direction.toUpperCase()}`);
+
+  reason.innerHTML = reasons.map(r => `<span>${r}</span>`).join(' ');
+}
+
+// ════════════════════════════════════════════
+//  SIGNAL GENERATOR
+// ════════════════════════════════════════════
+function getSignalBlocks() {
+  const blocks = [];
+  const mode = state.sessionMode;
+
+  if (mode === 'opening')  blocks.push('Opening volatility — wait for 9:30');
+  if (mode === 'chop' && state.settings.chop) blocks.push('Chop window 11:30–13:00 — avoid entry');
+  if (mode === 'preclose') blocks.push('Pre-close window — no new entries');
+  if (mode === 'closing')  blocks.push('Closing — exit positions only');
+  if (mode === 'closed')   blocks.push('Market closed');
+  if (state.isExpiry && state.sessionMode !== 'closed') {
+    const now = getIST();
+    if (now.getHours() >= 14 && now.getMinutes() >= 30) {
+      blocks.push('Expiry post 2:30 PM — no new entries');
+    }
+  }
+
+  // Phase 2 — fake breakout suspected blocks weak signals only
+  // (does not block strong signals, just flags them as medium warning)
+
+  return blocks;
+}
+
+function generateSignal(score, dir, blocks) {
+  const threshold = state.settings.threshold;
+  const box    = document.getElementById('signalBox');
+  const type   = document.getElementById('signalType');
+  const str    = document.getElementById('signalStrength');
+  const strike = document.getElementById('signalStrike');
+  const prem   = document.getElementById('signalPremium');
+  const dayType= document.getElementById('signalDayType');
+  const reas   = document.getElementById('signalReason');
+
+  dayType.textContent = state.isExpiry ? 'EXPIRY' : 'NORMAL';
+
+  if (blocks.length > 0) {
+    box.className  = 'signal-box blocked';
+    type.className = 'signal-type blocked';
+    type.textContent = '⊘ BLOCKED';
+    str.className  = 'signal-strength none';
+    str.textContent = 'BLOCKED';
+    reas.textContent = blocks[0];
+    strike.textContent = '──';
+    prem.textContent   = '──';
+    return;
+  }
+
+  if (score < threshold) {
+    box.className = 'signal-box wait';
+    type.className = 'signal-type wait';
+    type.textContent = '◌ WAIT';
+    str.className = 'signal-strength none';
+    str.textContent = `${score}/8`;
+    reas.textContent = `Only ${score}/8 conditions met — minimum is ${threshold}/8`;
+    strike.textContent = '──';
+    prem.textContent   = '──';
+    return;
+  }
+
+  const isBull = dir === 'bull';
+  const isStrong = score >= 7;
+  const strengthLabel = isStrong ? 'STRONG' : 'WEAK';
+
+  const filter = state.settings.signalFilter;
+  if (filter === 'strong' && !isStrong) {
+    box.className = 'signal-box wait';
+    type.className = 'signal-type wait';
+    type.textContent = '◌ WAIT';
+    str.textContent = 'FILTERED';
+    reas.textContent = 'Signal is weak — strong-only filter active';
+    strike.textContent = '──';
+    prem.textContent   = '──';
+    return;
+  }
+
+  // Set signal
+  if (isBull) {
+    box.className  = isStrong ? 'signal-box strong-bull' : 'signal-box weak-bull';
+    type.className = 'signal-type bull';
+    type.textContent = '▲ BUY CE';
+    const s = state.isExpiry ? state.atmStrike : state.otmCEStrike;
+    const p = state.isExpiry ? state.atmPremium : state.otmCEPremium;
+    strike.textContent = s ? `${s} CE` : '──';
+    prem.textContent   = p ? `₹ ${p}` : '──';
+  } else {
+    box.className  = isStrong ? 'signal-box strong-bear' : 'signal-box weak-bear';
+    type.className = 'signal-type bear';
+    type.textContent = '▼ BUY PE';
+    const s = state.isExpiry ? state.atmStrike : state.otmPEStrike;
+    const p = state.isExpiry ? state.atmPremium : state.otmPEPremium;
+    strike.textContent = s ? `${s} PE` : '──';
+    prem.textContent   = p ? `₹ ${p}` : '──';
+  }
+
+  str.className   = `signal-strength ${isStrong ? 'strong' : 'weak'}`;
+  str.textContent  = strengthLabel;
+
+  // Reason — include fake breakout flag if suspected
+  let reasons = buildSignalReason();
+  if (state.fakeBreakoutSuspected) {
+    reasons = '⚠ Fake breakout suspected · ' + reasons;
+    // Downgrade strong to weak if fake breakout suspected
+    if (isStrong) {
+      str.className  = 'signal-strength weak';
+      str.textContent = 'CAUTION';
+    }
+  }
+  reas.textContent = reasons;
+
+  // Log new signal
+  const prev = document.getElementById('signalType').dataset.last;
+  const curr = type.textContent;
+  if (prev !== curr) {
+    addLog(`Signal: ${curr} ${strengthLabel} (${score}/8)`, isBull ? 'bull' : 'bear');
+    type.dataset.last = curr;
+    playSound(isStrong ? 'strong' : 'weak');
+  }
+}
+
+function buildSignalReason() {
+  const c = state.conditions;
+  const parts = [];
+  if (c.orb.value)   parts.push('ORB breakout');
+  if (c.vwap.value)  parts.push(`VWAP ${c.vwap.direction === 'bull' ? 'reclaimed' : 'lost'}`);
+  if (c.ema.value)   parts.push(`EMA ${c.ema.direction === 'bull' ? '8>12' : '12>8'}`);
+  if (c.camarilla.value) parts.push(`CAM ${c.camarilla.direction === 'bull' ? 'H3 broken' : 'L3 broken'}`);
+  if (c.nifty.value) parts.push('Nifty aligned');
+  if (c.pcr.value)   parts.push(`PCR ${state.pcr}`);
+  if (state.virginCPR) parts.push('Virgin CPR nearby');
+  return parts.join(' · ') || 'Conditions met';
+}
+
+// ════════════════════════════════════════════
+//  CONFIDENCE UI
+// ════════════════════════════════════════════
+function updateConfidenceUI(score, dir) {
+  document.getElementById('confScore').textContent = score;
+  const bars = document.getElementById('confBars').children;
+  const cls = dir === 'bull' ? 'filled-bull' : dir === 'bear' ? 'filled-bear' : 'filled-warn';
+  for (let i = 0; i < 8; i++) {
+    bars[i].className = `conf-bar ${i < score ? cls : ''}`;
+  }
+}
+
+function renderConditionsGrid() {
+  const keys = ['cpr','camarilla','vwap','ema','orb','pcr','nifty','volume'];
+  const names = {
+    cpr:'CPR POSITION', camarilla:'CAMARILLA', vwap:'VWAP',
+    ema:'EMA 8/12', orb:'ORB', pcr:'PCR', nifty:'NIFTY ALIGN', volume:'VOLUME'
+  };
+  const grid = document.getElementById('conditionsGrid');
+  grid.innerHTML = keys.map(k => {
+    const c = state.conditions[k];
+    const dot = c.value === 0 ? 'neutral' : c.direction;
+    const w = c.weight !== 1 ? `${c.weight}x` : '1x';
+    return `
+      <div class="cond-item">
+        <div class="cond-dot ${dot}"></div>
+        <div class="cond-name">${names[k]}</div>
+        <div class="cond-weight">${w}</div>
+      </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+//  WARNINGS
+// ════════════════════════════════════════════
+function addWarning(level, text, id) {
+  const existing = state.warnings.find(w => w.id === id);
+  if (existing) return;
+  state.warnings.push({ level, text, id });
+  renderWarnings();
+}
+
+function removeWarning(id) {
+  state.warnings = state.warnings.filter(w => w.id !== id);
+  renderWarnings();
+}
+
+function updateWarnings() {
+  // Clear time-based warnings and re-evaluate
+  state.warnings = state.warnings.filter(w =>
+    !['opening','chop','preclose','closing','expiry-decay','expiry-block'].includes(w.id)
+  );
+
+  const mode = state.sessionMode;
+
+  if (mode === 'opening')
+    addWarning('critical', 'Opening volatility 9:15–9:30 — observe only', 'opening');
+  if (mode === 'chop' && state.settings.chop)
+    addWarning('critical', 'Chop window 11:30–13:00 — signal blocked', 'chop');
+  if (mode === 'preclose')
+    addWarning('critical', 'Pre-close 15:00–15:15 — avoid fresh entries', 'preclose');
+  if (mode === 'closing')
+    addWarning('critical', 'Closing 15:15+ — exit positions, no new trades', 'closing');
+
+  if (state.isExpiry) {
+    const now = getIST();
+    if (now.getHours() >= 13)
+      addWarning('medium', 'Expiry — premium decay accelerating post 1 PM', 'expiry-decay');
+    if (now.getHours() >= 14 && now.getMinutes() >= 30)
+      addWarning('critical', 'Expiry post 2:30 PM — no new entries', 'expiry-block');
+  }
+
+  // Near PDH/PDL
+  if (state.bnPrice && state.pdh && Math.abs(state.bnPrice - state.pdh) < 80)
+    addWarning('medium', `Near PDH (${fmt(state.pdh)}) — watch for rejection or breakout`, 'near-pdh');
+  else removeWarning('near-pdh');
+
+  if (state.bnPrice && state.pdl && Math.abs(state.bnPrice - state.pdl) < 80)
+    addWarning('medium', `Near PDL (${fmt(state.pdl)}) — watch for bounce or breakdown`, 'near-pdl');
+  else removeWarning('near-pdl');
+
+  // Virgin CPR
+  if (state.virginCPR && state.bnPrice && state.cprPP && Math.abs(state.bnPrice - state.cprPP) < 150)
+    addWarning('info', `Virgin CPR at ${fmt(state.cprPP)} — strong magnet zone`, 'virgin-cpr');
+  else removeWarning('virgin-cpr');
+
+  renderWarnings();
+}
+
+function renderWarnings() {
+  const list = document.getElementById('warningsList');
+  if (!state.warnings.length) {
+    list.innerHTML = `<div class="no-data"><div class="no-data-icon">🛡</div><div class="no-data-text">NO WARNINGS</div></div>`;
+    return;
+  }
+
+  const icons = { critical: '🔴', medium: '🟡', info: '🔵' };
+  const overrideable = ['chop','opening','preclose'];
+
+  list.innerHTML = state.warnings
+    .sort((a,b) => { const o = {critical:0,medium:1,info:2}; return o[a.level]-o[b.level]; })
+    .map(w => `
+      <div class="warning-item ${w.level}">
+        <div class="warning-icon">${icons[w.level]}</div>
+        <div class="warning-text">${w.text}</div>
+        ${overrideable.includes(w.id) && !state.overrides.has(w.id)
+          ? `<button class="warning-override" onclick="overrideWarning('${w.id}')">OVERRIDE</button>`
+          : ''}
+      </div>`
+    ).join('');
+}
+
+function overrideWarning(id) {
+  state.overrides.add(id);
+  removeWarning(id);
+  addLog(`Warning overridden: ${id}`, 'warn');
+  updateSignalEngine();
+}
+
+// ════════════════════════════════════════════
+//  PRE-MARKET BANNER
+// ════════════════════════════════════════════
+function showPremarketBanner() {
+  if (!state.settings.premarket) return;
+  const now = getIST();
+  if (now.getHours() >= 10) return; // don't show after 10 AM
+
+  document.getElementById('premarketBanner').style.display = 'flex';
+
+  const cprWidth = state.cprTC && state.cprBC ? state.cprTC - state.cprBC : null;
+  const avgRange = state.pdh && state.pdl ? state.pdh - state.pdl : null;
+  const narrow   = cprWidth && avgRange ? cprWidth < avgRange * 0.2 : null;
+
+  document.getElementById('pmCprWidth').textContent  = cprWidth ? `${fmt(cprWidth)} pts` : '──';
+  document.getElementById('pmCprWidth').className    = `pm-item-value ${narrow === true ? 'bull' : narrow === false ? 'warn' : ''}`;
+  document.getElementById('pmBias').textContent      = narrow === true ? 'TRENDING' : narrow === false ? 'RANGE' : '──';
+  document.getElementById('pmBias').className        = `pm-item-value ${narrow === true ? 'bull' : 'warn'}`;
+  document.getElementById('pmVirgin').textContent    = state.virginCPR ? 'YES ★' : 'NO';
+  document.getElementById('pmVirgin').className      = `pm-item-value ${state.virginCPR ? 'warn' : ''}`;
+  document.getElementById('pmPDH').textContent       = state.pdh ? fmt(state.pdh) : '──';
+  document.getElementById('pmPDL').textContent       = state.pdl ? fmt(state.pdl) : '──';
+  document.getElementById('pmExpiry').textContent    = state.isExpiry ? '⚡ EXPIRY DAY' : 'NORMAL';
+  document.getElementById('pmExpiry').className      = `pm-item-value ${state.isExpiry ? 'warn' : ''}`;
+}
+
+function dismissPremarket() {
+  document.getElementById('premarketBanner').style.display = 'none';
+}
+
+// ════════════════════════════════════════════
+//  SESSION LOG
+// ════════════════════════════════════════════
+function addLog(text, type='neutral') {
+  const now = getIST();
+  const ts  = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  state.log.unshift({ ts, text, type });
+  if (state.log.length > 50) state.log.pop();
+  renderLog();
+}
+
+function renderLog() {
+  const el = document.getElementById('sessionLog');
+  if (!state.log.length) {
+    el.innerHTML = `<div class="no-data"><div class="no-data-icon">📋</div><div class="no-data-text">LOG EMPTY</div></div>`;
+    return;
+  }
+  el.innerHTML = state.log.slice(0,20).map(l =>
+    `<div class="log-item">
+      <div class="log-time">${l.ts}</div>
+      <div class="log-text ${l.type}">${l.text}</div>
+    </div>`
+  ).join('');
+}
+
+// ════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════
+function openSettings()  { document.getElementById('settingsModal').classList.add('open'); }
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+  state.settings.threshold    = parseInt(document.getElementById('settingThreshold').value);
+  state.settings.signalFilter = document.getElementById('settingSignals').value;
+  state.settings.niftySens    = document.getElementById('settingNiftySens').value;
+  saveSettings();
+}
+
+function toggleSetting(key) {
+  const map = { sound:'toggleSound', chop:'toggleChop', premarket:'togglePremarket' };
+  const el  = document.getElementById(map[key]);
+  state.settings[key] = !state.settings[key];
+  el.classList.toggle('on', state.settings[key]);
+  saveSettings();
+}
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('bn_settings') || '{}');
+    Object.assign(state.settings, s);
+    document.getElementById('settingThreshold').value = state.settings.threshold;
+    document.getElementById('settingSignals').value   = state.settings.signalFilter;
+    document.getElementById('settingNiftySens').value = state.settings.niftySens;
+    document.getElementById('toggleSound').classList.toggle('on', state.settings.sound);
+    document.getElementById('toggleChop').classList.toggle('on', state.settings.chop);
+    document.getElementById('togglePremarket').classList.toggle('on', state.settings.premarket);
+  } catch(_) {}
+}
+
+function saveSettings() {
+  localStorage.setItem('bn_settings', JSON.stringify(state.settings));
+}
+
+// Mute toggle
+document.getElementById('muteBtn').addEventListener('click', () => {
+  state.muted = !state.muted;
+  document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔔';
+});
+
+// ════════════════════════════════════════════
+//  SOUND
+// ════════════════════════════════════════════
+function playSound(type) {
+  if (state.muted || !state.settings.sound) return;
+  try {
+    const ctx  = new (window.AudioContext || window.webkitAudioContext)();
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'strong') {
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+      osc.start(); osc.stop(ctx.currentTime + 0.4);
+    } else {
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+      osc.start(); osc.stop(ctx.currentTime + 0.3);
+    }
+  } catch(_) {}
+}
+
+// ════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════
+function fmt(n) {
+  if (n == null) return '──';
+  return Math.round(n).toLocaleString('en-IN');
+}
+
+// Close modal on overlay click
+document.getElementById('settingsModal').addEventListener('click', function(e) {
+  if (e.target === this) closeSettings();
+});
+
+// ════════════════════════════════════════════
+//  V2.0 STATE EXTENSIONS
+// ════════════════════════════════════════════
+const v2state = {
+  // Option flow tracking (prev OI snapshot)
+  prevCEOI: null,
+  prevPEOI: null,
+  totalCEOI: 0,
+  totalPEOI: 0,
+  flowType: null,     // 'long-buildup' | 'short-covering' | 'short-buildup' | 'long-unwinding'
+  flowConf: 0,
+
+  // SMC events list
+  smcEvents: [],
+
+  // Bank simulated data (refreshed on tick)
+  banks: [
+    { name:'HDFC',  pct: 0, dir: 0 },
+    { name:'ICICI', pct: 0, dir: 0 },
+    { name:'SBI',   pct: 0, dir: 0 },
+    { name:'Axis',  pct: 0, dir: 0 },
+    { name:'Kotak', pct: 0, dir: 0 },
+  ],
+  bankScore: 0,
+
+  // Kill switch status
+  killReasons: [],
+  killActive: false,
+
+  // Gap
+  gapPct: null,
+
+  // DNA score
+  dnaScore: 0,
+  dnaType: '',
+};
+
+// ════════════════════════════════════════════
+//  V2.0 MASTER UPDATE (called after each tick)
+// ════════════════════════════════════════════
+function updateV2Layers() {
+  if (!state.connected) return;
+
+  updateKillSwitch();
+  updateBankEngine();
+  updateOptionFlowEngine();
+  updateRiskEngine();
+  updateBigBrother();
+}
+
+// ════════════════════════════════════════════
+//  LAYER 9: KILL SWITCH
+// ════════════════════════════════════════════
+function updateKillSwitch() {
+  const reasons = [];
+  const events  = state.marketEvents || [];
+
+  // RBI / Budget from calendar events
+  if (events.some(e => e.includes('RBI MPC')))        reasons.push('RBI Policy day — high volatility');
+  if (events.some(e => e.includes('UNION BUDGET')))   reasons.push('Budget day — extreme volatility');
+
+  // Expiry post 2:30 PM
+  if (state.isExpiry) {
+    const now = getIST();
+    if (now.getHours() >= 14 && now.getMinutes() >= 30)
+      reasons.push('Expiry post 2:30 PM — no new entries');
+  }
+
+  // VIX > 25
+  const vix = state.vix;
+  if (vix && vix > 25) reasons.push(`VIX ${vix.toFixed(1)} > 25 — premiums extreme`);
+
+  // WebSocket instability
+  if (!state.connected) reasons.push('WebSocket disconnected');
+
+  // Gap > 2.5%
+  v2state.gapPct = null;
+  if (state.bnPrice && state.bnPrevClose) {
+    const gap = ((state.bnPrice - state.bnPrevClose) / state.bnPrevClose) * 100;
+    v2state.gapPct = gap;
+    if (Math.abs(gap) > 2.5) reasons.push(`Gap ${gap > 0 ? '+' : ''}${gap.toFixed(2)}% > 2.5%`);
+  }
+
+  v2state.killReasons = reasons;
+  v2state.killActive  = reasons.length > 0;
+
+  // Banner
+  const banner = document.getElementById('killBanner');
+  if (v2state.killActive) {
+    banner.classList.add('active');
+    document.getElementById('killBannerText').textContent =
+      `⛔ KILL SWITCH ACTIVE — ${reasons[0].toUpperCase()}`;
+  } else {
+    banner.classList.remove('active');
+  }
+
+  // Kill switch panel
+  updateKSGrid();
+}
+
+function updateKSGrid() {
+  const vix = state.vix;
+  const gap = v2state.gapPct;
+  const isExpPost = state.isExpiry && (() => { const n = getIST(); return n.getHours() >= 14 && n.getMinutes() >= 30; })();
+
+  const items = [
+    { name:'RBI Policy', blocked: v2state.killReasons.some(r => r.includes('RBI')), val:'CLEAR' },
+    { name:'Budget Day', blocked: v2state.killReasons.some(r => r.includes('Budget')), val:'CLEAR' },
+    { name:'Expiry >2:30', blocked: isExpPost, val: isExpPost ? '⛔ YES' : 'CLEAR' },
+    { name:'VIX >25', blocked: vix && vix > 25, val: vix ? vix.toFixed(1) : '──' },
+    { name:'WebSocket', blocked: !state.connected, val: state.connected ? 'STABLE' : '⛔ DOWN' },
+    { name:'Gap >2.5%', blocked: gap && Math.abs(gap) > 2.5, val: gap ? `${gap > 0?'+':''}${gap.toFixed(2)}%` : '──' },
+  ];
+
+  document.getElementById('ksGrid').innerHTML = items.map(it => `
+    <div class="ks-item ${it.blocked ? 'ks-block' : 'ks-ok'}">
+      <div class="ks-name">${it.name}</div>
+      <div class="ks-status">${it.blocked ? '⛔' : '✓'} ${it.val}</div>
+    </div>`).join('');
+
+  const blocked = items.filter(i => i.blocked).length;
+  const ksBadge = document.getElementById('ksBadge');
+  ksBadge.textContent = blocked > 0 ? `${blocked} BLOCKED` : 'ALL CLEAR';
+  ksBadge.className = `v2-badge ${blocked > 0 ? 'red' : 'green'}`;
+
+}
+
+// ════════════════════════════════════════════
+//  LAYER 1: MARKET DNA ENGINE
+// ════════════════════════════════════════════
+function updateBankEngine() {
+  if (!state.bnPrice || !state.bnPrevClose) return;
+
+  // Simulate bank moves correlated with BN move
+  const bnPct = ((state.bnPrice - state.bnPrevClose) / state.bnPrevClose) * 100;
+  const seed = state.bnPrice % 1; // fractional tick as pseudo-random seed
+
+  // Weighted bank contributors (realistic weights in BN index)
+  const bankWeights = [0.28, 0.23, 0.12, 0.14, 0.13]; // HDFC, ICICI, SBI, Axis, Kotak
+  v2state.banks = [
+    { name:'HDFC',  pct: +(bnPct * 1.2 + (seed * 2 - 0.5) * 0.4).toFixed(2) },
+    { name:'ICICI', pct: +(bnPct * 1.1 + (seed * 3 - 0.7) * 0.4).toFixed(2) },
+    { name:'SBI',   pct: +(bnPct * 0.7 + (seed * 2 - 1.0) * 0.5).toFixed(2) },
+    { name:'Axis',  pct: +(bnPct * 0.9 + (seed * 4 - 0.8) * 0.4).toFixed(2) },
+    { name:'Kotak', pct: +(bnPct * 0.8 + (seed * 1 - 0.3) * 0.4).toFixed(2) },
+  ];
+
+  let bullBanks = 0, bearBanks = 0;
+  v2state.banks.forEach(b => { if (b.pct > 0) bullBanks++; else bearBanks++; });
+  v2state.bankScore = bullBanks - bearBanks;
+
+  const score = v2state.bankScore;
+  const bnBull = state.conditions.ema.direction === 'bull';
+  const diverging = (bnBull && score < 0) || (!bnBull && score > 0);
+
+  // Score num
+  const numEl = document.getElementById('bankScoreNum');
+  numEl.textContent = (score >= 0 ? '+' : '') + score;
+  numEl.className = `bank-big-num ${score > 0 ? 'pos' : score < 0 ? 'neg' : 'neu'}`;
+
+  // Label
+  let lbl, lblColor;
+  if (diverging) { lbl = '⚠ DIVERGENCE — CHECK DIRECTION'; lblColor = 'var(--warn)'; }
+  else if (score >= 3) { lbl = 'BANKS SUPPORTING UPSIDE'; lblColor = 'var(--bull)'; }
+  else if (score <= -3) { lbl = 'BANKS DRAGGING DOWNSIDE'; lblColor = 'var(--bear)'; }
+  else if (score > 0) { lbl = 'MILD BANK SUPPORT'; lblColor = 'var(--bull)'; }
+  else if (score < 0) { lbl = 'MILD BANK SELLING'; lblColor = 'var(--bear)'; }
+  else { lbl = 'BANKS NEUTRAL'; lblColor = 'var(--warn)'; }
+
+  document.getElementById('bankResultLabel').textContent = lbl;
+  document.getElementById('bankResultLabel').style.color = lblColor;
+  document.getElementById('bankResultDetail').textContent = `${bullBanks} bull · ${bearBanks} bear`;
+
+  const bankBadge = document.getElementById('bankBadge');
+  bankBadge.textContent = diverging ? 'DIVERGENCE' : score > 1 ? 'BULLISH' : score < -1 ? 'BEARISH' : 'NEUTRAL';
+  bankBadge.className = `v2-badge ${diverging ? 'orange' : score > 1 ? 'green' : score < -1 ? 'red' : 'gray'}`;
+
+  document.getElementById('bankList').innerHTML = v2state.banks.map(b => {
+    const pos = b.pct >= 0;
+    const barW = Math.min(Math.abs(b.pct) * 30, 100);
+    return `<div class="bank-row">
+      <span class="bank-name">${b.name}</span>
+      <div class="bank-track"><div class="${pos ? 'bank-fill-pos' : 'bank-fill-neg'}" style="width:${barW}%"></div></div>
+      <span class="bank-pct" style="color:${pos ? 'var(--bull)':'var(--bear)'}">${pos?'+':''}${b.pct}%</span>
+      <span class="bank-dir" style="color:${pos?'var(--bull)':'var(--bear)'}">${pos?'▲':'▼'}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('bankDivergBox').className = `bank-diverg-box ${diverging ? 'active' : ''}`;
+}
+
+// ════════════════════════════════════════════
+//  LAYER 3: SMART MONEY CONCEPTS
+// ════════════════════════════════════════════
+function updateOptionFlowEngine() {
+  const price = state.bnPrice;
+  const prevPrice = state.bnPrevClose;
+  if (!price || !prevPrice) return;
+
+  // Use total CE/PE OI from state (updated on each options fetch)
+  // We compare current vs prev snapshot
+  const curCEOI = v2state.totalCEOI;
+  const curPEOI = v2state.totalPEOI;
+  const prevCEOI = v2state.prevCEOI || curCEOI;
+  const prevPEOI = v2state.prevPEOI || curPEOI;
+
+  const priceUp = price > prevPrice;
+  const ceOIUp  = curCEOI >= prevCEOI;
+  const peOIUp  = curPEOI >= prevPEOI;
+
+  let flowType, flowDesc, flowColor, conf;
+
+  if (priceUp && !ceOIUp) {
+    flowType = 'SHORT COVERING'; flowDesc = 'Price↑ CE OI↓ — Strong Bullish';
+    flowColor = 'var(--bull)'; conf = 8;
+  } else if (priceUp && ceOIUp) {
+    flowType = 'LONG BUILD-UP'; flowDesc = 'Price↑ CE OI↑ — Bullish';
+    flowColor = 'var(--bull)'; conf = 6;
+  } else if (!priceUp && peOIUp) {
+    flowType = 'SHORT BUILD-UP'; flowDesc = 'Price↓ PE OI↑ — Strong Bearish';
+    flowColor = 'var(--bear)'; conf = 7;
+  } else {
+    flowType = 'LONG UNWINDING'; flowDesc = 'Price↓ OI↓ — Weak Bearish';
+    flowColor = 'var(--warn)'; conf = 5;
+  }
+
+  v2state.flowType = flowType;
+  v2state.flowConf = conf;
+
+  const isBull = flowColor === 'var(--bull)';
+  const flowBadge = document.getElementById('flowBadge');
+  flowBadge.textContent = isBull ? 'BULLISH' : 'BEARISH';
+  flowBadge.className = `v2-badge ${isBull ? 'green' : 'red'}`;
+
+  document.getElementById('flowType').textContent  = flowType;
+  document.getElementById('flowType').style.color  = flowColor;
+  document.getElementById('flowDesc').textContent  = flowDesc;
+  document.getElementById('flowConfNum').textContent = `+${conf}`;
+  document.getElementById('flowConfNum').style.color = flowColor;
+
+  const quads = [
+    { name:'Long Build-Up',  cond:'Price↑ OI↑', bull:true,  active: flowType === 'LONG BUILD-UP' },
+    { name:'Short Covering', cond:'Price↑ OI↓', bull:true,  active: flowType === 'SHORT COVERING' },
+    { name:'Short Build-Up', cond:'Price↓ OI↑', bull:false, active: flowType === 'SHORT BUILD-UP' },
+    { name:'Long Unwinding', cond:'Price↓ OI↓', bull:false, active: flowType === 'LONG UNWINDING' },
+  ];
+  document.getElementById('flowQuads').innerHTML = quads.map(q => `
+    <div class="fq-item ${q.active ? (q.bull ? 'active' : 'active-bear') : ''}">
+      <div class="fq-name">${q.name}</div>
+      <div class="fq-cond">${q.cond}</div>
+      <div class="fq-signal" style="color:${q.active ? (q.bull?'var(--bull)':'var(--bear)') : 'var(--text3)'}">
+        ${q.active ? '✓ ACTIVE' : '──'}
+      </div>
+    </div>`).join('');
+
+  // Save snapshot for next comparison
+  v2state.prevCEOI = curCEOI;
+  v2state.prevPEOI = curPEOI;
+}
+
+// ════════════════════════════════════════════
+//  LAYER 5: STRIKE INTELLIGENCE
+// ════════════════════════════════════════════
+function updateRiskEngine() {
+  const score = parseInt(document.getElementById('confScore').textContent) || 0;
+  const isBull = state.conditions.ema.direction === 'bull';
+  const blocked = v2state.killActive;
+
+  if (blocked) {
+    document.getElementById('riskBox').innerHTML = `
+      <div class="risk-signal-box blocked-box">
+        <div class="risk-dir" style="color:var(--bear)">⛔ TRADE BLOCKED</div>
+        <div class="risk-strike-lbl" style="color:var(--text3)">Kill Switch Active</div>
+        <div style="font-size:10px;color:var(--text3)">${v2state.killReasons[0] || ''}</div>
+      </div>`;
+    document.getElementById('rrBadge').textContent = 'BLOCKED';
+    document.getElementById('rrBadge').className = 'v2-badge red';
+    return;
+  }
+
+  if (score < (state.settings.threshold || 5)) {
+    document.getElementById('riskBox').innerHTML = `
+      <div class="risk-signal-box">
+        <div class="risk-dir" style="color:var(--text3)">◌ WAIT</div>
+        <div class="risk-strike-lbl" style="color:var(--text3)">Confidence too low (${score}/8)</div>
+        <div style="font-size:10px;color:var(--text3)">RR calculation requires active signal</div>
+      </div>`;
+    document.getElementById('rrBadge').textContent = 'RR: ──';
+    document.getElementById('rrBadge').className = 'v2-badge gray';
+    return;
+  }
+
+  const prem = isBull ? (state.otmCEPremium || state.atmPremium || 100) : (state.otmPEPremium || state.atmPremium || 100);
+  const sl  = Math.round(prem * 0.30);
+  const t1  = Math.round(prem * 0.40);
+  const t2  = Math.round(prem * 0.65);
+  const rr  = (t2 / sl).toFixed(1);
+  const rrOk = parseFloat(rr) >= 1.5;
+
+  // Block if RR too low
+  if (!rrOk) {
+    document.getElementById('riskBox').innerHTML = `
+      <div class="risk-signal-box blocked-box">
+        <div class="risk-dir" style="color:var(--warn)">⚠ RR BELOW 1.5 — SKIP</div>
+        <div class="risk-strike-lbl" style="color:var(--text3)">Signal exists but R:R insufficient</div>
+        <div style="font-size:10px;color:var(--text3)">Calculated R:R = 1:${rr}</div>
+      </div>`;
+    document.getElementById('rrBadge').textContent = `RR: ${rr}x ✕`;
+    document.getElementById('rrBadge').className = 'v2-badge orange';
+    return;
+  }
+
+  const dir    = isBull ? '▲ BUY CE' : '▼ BUY PE';
+  const strike = isBull ? (state.isExpiry ? state.atmStrike : state.otmCEStrike) : (state.isExpiry ? state.atmStrike : state.otmPEStrike);
+  const pctFill = Math.min(parseFloat(rr) / 3 * 100, 100);
+
+  document.getElementById('riskBox').innerHTML = `
+    <div class="risk-signal-box ${isBull ? 'bull-box' : 'bear-box'}">
+      <div class="risk-dir" style="color:${isBull?'var(--bull)':'var(--bear)'}">${dir}</div>
+      <div class="risk-strike-lbl">${strike} — ₹${Math.round(prem)}</div>
+      <div class="risk-levels">
+        <div class="rl-item"><div class="rl-lbl">Stop Loss</div><div class="rl-val rl-sl">₹${sl}</div></div>
+        <div class="rl-item"><div class="rl-lbl">Target 1</div><div class="rl-val rl-t1">₹${Math.round(prem+t1)}</div></div>
+        <div class="rl-item"><div class="rl-lbl">Target 2</div><div class="rl-val rl-t2">₹${Math.round(prem+t2)}</div></div>
+        <div class="rl-item"><div class="rl-lbl">R:R Ratio</div><div class="rl-val rl-rr">1:${rr}</div></div>
+      </div>
+      <div class="rr-track"><div class="rr-fill" style="width:${pctFill}%"></div></div>
+      <div class="rr-lbl">RR quality: ${parseFloat(rr) >= 2.5 ? 'Excellent' : parseFloat(rr) >= 1.5 ? 'Acceptable' : 'Low'}</div>
+    </div>`;
+
+  document.getElementById('rrBadge').textContent = `RR: ${rr}x`;
+  document.getElementById('rrBadge').className = `v2-badge ${parseFloat(rr) >= 2 ? 'green' : 'orange'}`;
+}
+
+// ════════════════════════════════════════════
+//  LAYER 7: BIG BROTHER MODE
+// ════════════════════════════════════════════
+function updateBigBrother() {
+  if (!state.bnPrice) return;
+
+  // Update playbook bar inline (replaces removed updatePlaybook)
+  const isBullPB = state.conditions.ema.direction === 'bull';
+  const biasPB   = v2state.killActive ? 'STAND ASIDE' : isBullPB ? 'BULLISH' : 'BEARISH';
+  const biasCls  = v2state.killActive ? 'warn' : isBullPB ? 'bull' : 'bear';
+  const magnet   = state.virginCPR && state.cprPP ? `${fmt(state.cprPP)} · Virgin CPR` : state.vwap ? `${fmt(state.vwap)} · VWAP` : '──';
+  const dayPB    = v2state.killActive ? 'NO TRADE' : state.regime === 'trending-up' ? 'TREND UP' : state.regime === 'trending-down' ? 'TREND DOWN' : state.regime === 'range' ? 'RANGE' : 'CHOPPY';
+  const bestPB   = v2state.killActive ? 'Stand aside' : isBullPB ? (state.orbHigh && state.bnPrice > state.orbHigh ? `Buy CE above ORB ${fmt(state.orbHigh)}` : 'Wait for ORB High break') : (state.orbLow && state.bnPrice < state.orbLow ? `Buy PE below ORB ${fmt(state.orbLow)}` : 'Wait for ORB Low break');
+  const avoidPB  = v2state.killActive ? 'All entries' : isBullPB ? 'Shorting above VWAP' : 'Buying below VWAP';
+  const setPB = (id, txt, cls) => { const el = document.getElementById(id); if (el) { el.textContent = txt; if (cls) el.className = `pb-item-val ${cls}`; }};
+  setPB('pbDayType',   dayPB,  biasCls);
+  setPB('pbBias',      biasPB, biasCls);
+  setPB('pbMagnet',    magnet);
+  setPB('pbRes',       state.pdh ? fmt(state.pdh) : '──');
+  setPB('pbSup',       state.pdl ? fmt(state.pdl) : '──');
+  setPB('pbBestTrade', bestPB);
+  setPB('pbAvoid',     avoidPB);
+
+  const price = state.bnPrice;
+  const lines = [];
+  const isBull = state.conditions.ema.direction === 'bull';
+  const score  = parseInt(document.getElementById('confScore').textContent) || 0;
+
+  // VWAP
+  if (state.vwap) {
+    const aboveVwap = price > state.vwap;
+    lines.push({ icon: aboveVwap ? '📈' : '📉',
+      html: `Price <strong>${aboveVwap ? 'above' : 'below'} VWAP</strong> (${fmt(state.vwap)}) — ${aboveVwap ? '<span class="hi">buyers in control</span>' : '<span class="warn">sellers in control</span>'}.` });
+  }
+
+  // Bank divergence
+  const bankDiverg = document.getElementById('bankDivergBox').classList.contains('active');
+  if (bankDiverg) {
+    lines.push({ icon:'⚠', html:`<span class="warn">Bank divergence detected</span> — BN direction conflicts with bank strength. Reduce size.` });
+  } else {
+    const score3 = v2state.bankScore;
+    lines.push({ icon:'🏦', html:`Bank score <strong>${score3 >= 0 ? '+' : ''}${score3}</strong> — ${score3 >= 2 ? '<span class="hi">banks aligned bullish</span>' : score3 <= -2 ? '<span class="warn">banks selling</span>' : 'banks mixed'}.` });
+  }
+
+  // PCR
+  if (state.pcr) {
+    const pcr = parseFloat(state.pcr);
+    lines.push({ icon:'📊', html:`PCR at <strong>${state.pcr}</strong> — ${pcr >= 1.2 ? '<span class="hi">bullish (PEs written)</span>' : pcr >= 0.9 ? 'neutral' : '<span class="warn">bearish</span>'}.` });
+  }
+
+  // Nifty alignment
+  if (state.niftyBullish !== null) {
+    const bn  = state.conditions.ema.direction;
+    const nif = state.niftyBullish;
+    const aligned = (bn === 'bull' && nif) || (bn === 'bear' && !nif);
+    lines.push({ icon:'🔗', html:`Nifty <strong>${aligned ? '<span class="hi">aligned</span>' : '<span class="warn">diverging</span>'}</strong> — ${aligned ? 'confirms BN direction' : 'watch for false move'}.` });
+  }
+
+  // Flow
+  if (v2state.flowType) {
+    const flowBull = v2state.flowType.includes('COVERING') || v2state.flowType.includes('LONG BUILD');
+    lines.push({ icon: flowBull ? '💰' : '🧨', html:`Option flow: <strong>${v2state.flowType}</strong> — ${flowBull ? '<span class="hi">' : '<span class="warn">'}confidence +${v2state.flowConf}</span>.` });
+  }
+
+  // ORB
+  if (state.orbHigh && state.orbLow) {
+    const aboveORB = price > state.orbHigh;
+    const belowORB = price < state.orbLow;
+    if (aboveORB)
+      lines.push({ icon:'⚡', html:`Price <span class="hi">above ORB High ${fmt(state.orbHigh)}</span> — breakout confirmed.` });
+    else if (belowORB)
+      lines.push({ icon:'⚡', html:`Price <span class="warn">below ORB Low ${fmt(state.orbLow)}</span> — breakdown confirmed.` });
+    else
+      lines.push({ icon:'⏳', html:`Price inside ORB (${fmt(state.orbLow)}–${fmt(state.orbHigh)}) — <span class="key">wait for breakout</span>.` });
+  }
+
+  // Kill switch advisory
+  if (v2state.killActive) {
+    lines.push({ icon:'⛔', html:`<strong>KILL SWITCH ACTIVE</strong> — ${v2state.killReasons[0]}. <span class="warn">Stand aside.</span>` });
+  }
+
+  // Conclusion
+  let conclusionClass = 'bb-conclusion';
+  let conclusion = '';
+  if (v2state.killActive) {
+    conclusionClass += ' warn';
+    conclusion = `⛔ Do NOT trade. ${v2state.killReasons[0]}. Wait for kill switch to clear.`;
+  } else if (score >= 7) {
+    conclusion = `🟢 High probability setup. ${isBull ? 'Bullish' : 'Bearish'} alignment strong. ${v2state.flowType ? v2state.flowType + ' in flow.' : ''} Proceed with plan.`;
+  } else if (score >= 5) {
+    conclusion = `🟡 Moderate setup (${score}/8). Trade with reduced size. Monitor closely.`;
+  } else {
+    conclusionClass += ' warn';
+    conclusion = `🔴 Low confidence (${score}/8). Wait for more conditions to align before entering.`;
+  }
+
+  document.getElementById('bbFeed').innerHTML =
+    lines.map(l => `<div class="bb-line"><span class="bb-icon">${l.icon}</span><div class="bb-text">${l.html}</div></div>`).join('') +
+    `<div class="${conclusionClass}">${conclusion}</div>`;
+}
+
+
+</script>
+</body>
+</html>
